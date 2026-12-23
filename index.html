@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Zedepe Remote</title>
+<link rel="icon" sizes="192x192" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<style>
+:root{--bg:#fff;--fg:#111;--card:#fff;--soft:#f5f5f5;--sh:0 8px 26px #00000014;color-scheme:light}
+:root[data-theme=dark]{--bg:#000;--fg:#fff;--card:#ffffff1c;--soft:#ffffff10;--sh:none;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;width:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main,header{max-width:600px;margin:auto;padding:20px 24px}main{padding-bottom:120px}
+[hidden]{display:none!important}
+header{display:flex;gap:16px;align-items:center}#gear{margin-left:auto;font-size:22px}
+h1{font-size:22px}h2{font-size:14px;margin:28px 0 14px;opacity:.6}
+section,#login{animation:in .35s}
+@keyframes in{from{opacity:0}}@keyframes up{from{transform:translateY(100%)}}@keyframes side{from{transform:translateX(-100%)}}@keyframes pulse{50%{transform:scale(.95);opacity:.7}}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:18px;box-shadow:var(--sh);padding:14px 18px;outline:0}
+button{min-height:52px;cursor:pointer;touch-action:manipulation;transition:transform .15s,background .2s,color .2s}
+button:active{transform:scale(.92)}
+.on,.primary{background:var(--fg);color:var(--bg)}
+input[type=range]{accent-color:var(--fg);background:none;box-shadow:none;padding:8px 0;touch-action:pan-y}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--fg);vertical-align:middle;box-shadow:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 6px;font-size:13px;overflow:hidden}
+.tile img{width:48px;height:48px}.tile span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playing{background:var(--fg);color:var(--bg);animation:pulse 1s infinite}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:14px}.row img{width:32px;height:32px}
+.row span,.item span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.item{display:flex;width:100%;gap:14px;align-items:center;margin-bottom:10px;text-align:left}.item i{font-style:normal}
+nav{position:fixed;inset:0 auto 0 0;width:250px;background:var(--bg);box-shadow:8px 0 40px #0003;padding:48px 20px;display:flex;flex-direction:column;gap:14px;z-index:4;animation:side .25s}
+#pad{height:280px;border-radius:28px;background:var(--soft);touch-action:none;display:grid;place-items:center;margin-bottom:16px}
+.typebar{position:sticky;top:0;z-index:2;display:flex;gap:12px;background:var(--bg);padding:8px 0}
+.typebar div{flex:1;position:relative}.typebar span{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:.5}
+.typebar textarea{color:transparent;caret-color:transparent;resize:none;display:block}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.card{width:100%;max-width:340px;display:grid;gap:16px;text-align:center;padding:40px 24px;border-radius:32px;background:var(--soft);box-shadow:var(--sh)}
+.logo{width:76px;height:76px;margin:auto;border-radius:26px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:34px;font-weight:700}
+#pin{text-align:center;font-size:24px;letter-spacing:.35em}
+.veil{position:fixed;inset:0;background:#0009;z-index:5;display:flex;align-items:flex-end;animation:in .2s}
+.sheet{width:100%;max-width:600px;margin:0 auto;background:var(--bg);border-radius:28px 28px 0 0;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:12px;animation:up .25s}
+.editor{position:fixed;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;padding:16px}
+.editor textarea{flex:1;resize:none;font:14px/1.6 monospace;white-space:pre}
+.fab{position:fixed;right:24px;bottom:24px;display:flex;flex-direction:column;align-items:flex-end;gap:12px;z-index:3;pointer-events:none}
+.fab .sub{opacity:0;transform:translateY(24px) scale(.8);transition:.22s}
+.fab.open .sub{opacity:1;transform:none;pointer-events:auto}
+#plus{pointer-events:auto;width:64px;height:64px;border-radius:50%;padding:0;font-size:34px;background:var(--fg);color:var(--bg)}
+#plus span{display:block;line-height:1;transition:transform .25s}.open #plus span{transform:rotate(135deg)}
+.paste{position:fixed;left:24px;bottom:30px;z-index:3}
+#msg{position:fixed;left:24px;right:24px;bottom:100px;text-align:center;pointer-events:none;z-index:7}
+html,body{height:100dvh;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+header{width:100%;flex:none;padding-bottom:8px}
+main{width:100%;flex:1;min-height:0;overflow-y:auto;padding-top:8px}
+main:has(#Storage:not([hidden])){padding-bottom:0;overflow:hidden}
+#Storage:not([hidden]){display:flex;flex-direction:column;height:100%}
+#Storage>input,#Storage>select,#Storage>.row{flex:none}
+#list{flex:1;min-height:0;overflow-y:auto;margin:0 -8px;padding:4px 8px 120px}
+.crumbs{display:flex;flex:none;gap:8px;overflow-x:auto;padding:4px 0 14px}
+.crumbs button{flex:none;min-height:40px;padding:6px 14px;white-space:nowrap}
+#login{height:100%;min-height:0}
+.fab .sub{background:#fff;color:#000;box-shadow:0 6px 24px #0006}
+#gear{width:52px;padding:0;border-radius:50%;font-size:30px;line-height:1}
+#scrim{display:none;position:fixed;inset:0;z-index:8;background:#0000001f;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:in .25s}
+nav:not([hidden])~#scrim{display:block}
+nav{z-index:9;width:270px;border-radius:0 32px 32px 0;background:linear-gradient(145deg,#ffffffd1,#ffffff85);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px 1px #fff,inset -1px 0 1px #fff,14px 0 40px #00000033;padding:calc(40px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+nav button{background:#ffffffe6;box-shadow:0 2px 10px #0000001a;text-align:left;font-weight:600}
+.foot{order:1;margin-top:auto;display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid #0000002e}
+.foot button{width:52px;flex:none;padding:0;border-radius:50%;text-align:center;font-size:22px}
+.foot span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+:root[data-theme=dark] nav{background:linear-gradient(145deg,#ffffff2b,#ffffff12);box-shadow:inset 0 1px 1px #ffffff66,inset -1px 0 1px #ffffff59,14px 0 40px #ffffff17}
+:root[data-theme=dark] nav button{background:#ffffff29;box-shadow:inset 0 1px 1px #ffffff40}
+:root[data-theme=dark] .foot{border-color:#ffffff4d}
+main,header{max-width:1200px}
+#Control,#Input,#Settings,#DeckSettings{max-width:760px;margin:0 auto}
+.grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.grid[data-keys*=page_up]{grid-template-columns:repeat(3,1fr)}
+#pad{height:clamp(180px,40dvh,440px)}
+nav,#login{overflow-y:auto}
+.foot span{flex:1}
+.sheet{max-height:85dvh;overflow-y:auto}
+.fab{right:max(24px,calc(50vw - 576px))}.paste{left:max(24px,calc(50vw - 576px))}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.sheet{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){#list{display:grid;grid-template-columns:1fr 1fr;align-content:start;column-gap:16px}#list h2{grid-column:1/-1}}
+@media(max-height:500px){header{padding-top:8px}.card{padding:16px 24px;gap:10px}}
+#view{display:block;margin:0 auto;height:62dvh;aspect-ratio:9/16;max-width:100%;object-fit:contain;background:var(--soft);border-radius:24px}
+@media(orientation:landscape){#view{width:100%;height:auto;aspect-ratio:16/9;max-height:65dvh}}
+.keys{display:flex;flex-wrap:wrap;gap:8px}.keys button{min-width:46px;min-height:44px;padding:6px 12px;font-size:14px}
+.kbar{display:grid;grid-template-columns:1fr 128px;gap:12px;padding:4px 0;transition:opacity .35s,transform .35s;transform-origin:top}
+.kbar button{padding:0}.mini .kx{opacity:0;transform:translateY(-14px) scale(.9);pointer-events:none}#ok{width:128px;padding:0}
+.arrows{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.arrows button{min-height:40px;border-radius:12px}
+.np{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:64px;gap:12px}.np button{padding:0}
+[data-n=num_add],[data-n=num_enter]{grid-row:span 2}[data-n=num0]{grid-column:span 2}
+.sw{width:96px;height:48px;min-height:0;padding:0;border-radius:24px;background:none}.sw svg{display:block}
+.sky{fill:#6fbdf5;transition:fill .45s}.knob{transition:transform .45s cubic-bezier(.5,1.4,.5,1)}.day,.night{transition:opacity .35s}.night{opacity:0}
+:root[data-theme=dark] .sky{fill:#000}:root[data-theme=dark] .knob{transform:translateX(48px)}:root[data-theme=dark] .night{opacity:1}:root[data-theme=dark] .day{opacity:0}:root[data-theme=dark] .sw{box-shadow:0 0 0 1px #fff8}
+</style>
+</head>
+<body>
+<div id="login" hidden><div class="card">
+  <h1>Zedepe Remote</h1><p>Enter your PIN to continue</p>
+  <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" placeholder="••••••">
+  <button id="enter" class="primary">Sign in</button>
+</div></div>
+<div id="app" hidden>
+<header><button id="menu" aria-label="Open menu">☰</button><h1 id="title">Deck</h1><button id="gear" aria-label="Deck settings">+</button></header>
+<nav hidden><div class="foot"><button id="cfg" aria-label="Settings">⚙</button><span id="domain"></span><button id="full" aria-label="Full screen">⛶</button></div></nav><div id="scrim"></div>
+<main>
+  <section id="Deck"><div class="grid" id="tiles"></div></section>
+  <section id="Control" hidden>
+    <h2>Volume</h2><input type="range" id="vol" max="100"><div class="row"><input id="num" inputmode="numeric" aria-label="Volume percent"><button id="mute">Mute</button></div>
+    <div id="briBox"><h2>Screen brightness</h2><input type="range" id="bri" max="100"></div>
+    <h2>Media</h2><div class="grid" data-keys="media_previous:Previous,media_play_pause:Play / pause,media_next:Next"></div>
+    <h2>Window</h2><div class="grid" data-keys="cmd+d:Desktop,min:Minimize,alt+f4:Close,alt+tab:Switch app,f11:Full screen,cmd+print_screen:Screenshot,ctrl+shift+esc:Task Manager,lock:Lock"></div>
+  </section>
+  <section id="Input" hidden>
+    <div id="pad">Swipe to move, tap to click</div>
+    <div class="grid" data-keys="lclick:Left click,mclick:Middle,rclick:Right click,drag:Hold / drag"></div>
+    <h2>Keyboard</h2><div class="kx kbar"><i></i><button data-press="backspace">⌫</button></div>
+    <div class="typebar"><div><textarea id="text" rows="1" aria-label="Type to PC" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><span>Tap here, then type</span></div><button id="ok" class="primary">Enter ⏎</button></div>
+    <div class="kx kbar"><button data-press="space">Space</button><div class="arrows"><i></i><button data-press="up">▲</button><i></i><button data-press="left">◀</button><button data-press="down">▼</button><button data-press="right">▶</button></div></div>
+    <h2>Modifiers</h2><div class="grid" data-keys="ctrl:Ctrl,alt:Alt,shift:Shift,cmd:⊞ Win,menu:Menu"></div>
+    <h2>Keys</h2><div class="grid" data-keys="esc:Esc,tab:Tab,caps_lock:Caps Lock,enter:Enter,space:Space,backspace:Backspace,insert:Insert,delete:Delete,print_screen:PrtSc,home:Home,up:▲,page_up:PgUp,left:◀,down:▼,right:▶,end:End,ctrl+a:Select all,page_down:PgDn,ctrl+c:Copy,ctrl+v:Paste,ctrl+z:Undo"></div>
+    <h2>Function keys</h2><div class="grid" data-keys="f1:F1,f2:F2,f3:F3,f4:F4,f5:F5,f6:F6,f7:F7,f8:F8,f9:F9,f10:F10,f11:F11,f12:F12"></div>
+    <h2>Numpad</h2><div class="np"></div>
+  </section>
+  <section id="Camera" hidden><video id="view" autoplay muted playsinline></video><h2 id="camInfo"></h2><div class="row" style="flex-wrap:wrap;justify-content:center"><button id="camBtn" class="primary">Start camera</button><button id="camFlip">Flip camera</button><button id="shot">Take photo</button><button id="recBtn">Record</button><button id="micBtn">Start mic</button></div></section>
+  <section id="NumPad" hidden><div class="np"></div></section>
+  <section id="Storage" hidden></section>
+  <section id="DeckSettings" hidden>
+    <h2 id="count"></h2><div id="mine"></div>
+    <h2>Add sound</h2><input id="sname" placeholder="Sound name"><h2></h2><input id="sfile" type="file" accept="audio/*,video/*"><h2></h2><button id="sadd">Save</button>
+    <h2>Add macro</h2><input id="mname" placeholder="Macro name"><h2 id="chips"></h2><label class="row"><input type="checkbox" id="seq">Press in order, first key to last (off: all at once)</label><div class="row"><button id="pick">Choose keys</button><button id="msave" class="primary">Save macro</button></div><div id="picker" hidden><h2>Keyboard</h2><div class="keys" id="kbKeys"></div><h2>Numpad</h2><div class="keys" id="npKeys"></div></div>
+    <h2>Add app shortcut</h2><input id="find" placeholder="Search apps"><h2></h2><div id="all"></div>
+    </section>
+  <section id="Settings" hidden>
+    <h2>Appearance</h2><button id="theme" class="sw" aria-label="Dark mode"><svg viewBox="0 0 96 48" width="96" height="48"><rect class="sky" width="96" height="48" rx="24"/><g class="night" fill="#fff"><circle cx="16" cy="12" r="1.5"/><circle cx="32" cy="30" r="1"/><circle cx="44" cy="10" r="1"/><circle cx="12" cy="34" r="1"/><circle cx="40" cy="39" r="1.5"/><circle cx="27" cy="17" r="1"/></g><g class="knob"><g class="day"><circle cx="27" cy="20" r="12" fill="#ffc933"/><path fill="#fff" d="M14 38a7 7 0 0 1 3-13 9 9 0 0 1 16 3 5 5 0 0 1-1 10z"/></g><g class="night"><circle cx="24" cy="24" r="17" fill="#f2f2f2"/><circle cx="18" cy="18" r="3" fill="#bbb"/><circle cx="30" cy="28" r="4" fill="#bbb"/></g></g></svg></button>
+    <h2>Secure connection (HTTPS)</h2><p id="tlsInfo"></p><h2></h2><div class="row"><button id="getCa">Download certificate</button><button id="goTls" hidden>Open secure page</button></div>
+    <h2>About</h2><p>Zedepe Remote Plus v1.4.3<br>Publisher: ZEDEPE<br>Developer: Rumah Kardus Dev<br>VB-CABLE by VB-Audio (www.vb-cable.com) is donationware.</p>
+    <h2>Account</h2><button id="out">Log out</button>
+  </section>
+</main>
+</div>
+<div id="msg" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+let ws,deck=[],apps=[];
+const send=o=>ws&&ws.readyState===1?ws.send(JSON.stringify(o)):say('Reconnecting…');
+const say=t=>{$('#msg').textContent=t;setTimeout(()=>$('#msg').textContent='',3000)};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const img=id=>id.startsWith('mac:')?el('b',{textContent:'⌨️',style:'font-size:32px'}):id.startsWith('snd:')?el('b',{textContent:'🔊',style:'font-size:32px'}):el('img',{src:'/icon?id='+encodeURIComponent(id),alt:'',loading:'lazy'});
+let muted=false,hold=0;
+function showVol(v,m){
+  muted=m;$('#mute').textContent=m?'Unmute':'Mute';
+  if(Date.now()<hold)return;
+  $('#vol').value=v;if(document.activeElement!==$('#num'))$('#num').value=v+'%';
+}
+const show=id=>{$('#login').hidden=id!=='login';$('#app').hidden=id!=='app'};
+function connect(){
+  const o=ws,s=ws=new WebSocket(location.origin.replace('http','ws')+'/ws');
+  if(o)o.close();
+  s.onopen=()=>{show('app');if(!$('#DeckSettings').hidden)send({t:'apps'})};
+  s.onmessage=e=>{
+    const m=JSON.parse(e.data);
+    if(m.t==='vol'){showVol(m.vol,m.mute);setNum(m.num)}
+    else if(m.t==='state'){deck=m.deck;showVol(m.vol,m.mute);$('#domain').textContent=localStorage.domain=m.domain;tls(m);draw()}
+    else if(m.t==='bri'){$('#briBox').hidden=m.bri===null;$('#bri').value=m.bri}
+    else if(m.t==='deck'){deck=m.deck;draw();list()}
+    else if(m.t==='apps'){apps=m.apps;list()}
+    else if(m.t==='playing'){playing=m.ids;mark()}
+    else say(m.text);
+  };
+  s.onclose=async()=>{
+    if(s!==ws)return;
+    let code=0;try{code=(await fetch('/me')).status}catch{}
+    if(s!==ws)return;
+    if(code===401)show('login');else{say('Reconnecting…');setTimeout(()=>{if(s===ws)connect()},1000)}
+  };
+}
+document.onvisibilitychange=()=>{if(!document.hidden&&$('#login').hidden)connect()};
+
+function holdable(node,tap,long){
+  let timer,x,y,done;
+  node.onpointerdown=e=>{e.preventDefault();done=false;x=e.clientX;y=e.clientY;timer=setTimeout(()=>{done=true;navigator.vibrate?.(30);long()},500)};
+  node.onpointermove=e=>{if(Math.abs(e.clientX-x)+Math.abs(e.clientY-y)>12){clearTimeout(timer);done=true}};
+  node.onpointercancel=()=>{clearTimeout(timer);done=true};
+  node.onclick=()=>{clearTimeout(timer);if(!done)tap()};
+}
+document.oncontextmenu=e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault()};
+let playing=[];
+const mark=()=>document.querySelectorAll('#tiles button').forEach(b=>b.classList.toggle('playing',playing.includes(b.dataset.id)));
+const admin=(d,after)=>el('label',{},el('input',{type:'checkbox',checked:!!d.admin,onchange:e=>{d.admin=e.target.checked;after&&after()}}),' Admin');
+function draw(){
+  $('#tiles').replaceChildren(...deck.map(d=>{const b=el('button',{className:'tile',onclick:()=>send({t:'run',id:d.id})},img(d.id),el('span',{textContent:d.name}));b.dataset.id=d.id;return b}));
+  if(!deck.length)$('#tiles').textContent='No shortcuts yet. Tap ⚙ to add some.';
+  mark();
+  try{localStorage.deck=JSON.stringify(deck)}catch{}
+  $('#count').textContent=`Your shortcuts (${deck.length}/100)`;
+  $('#mine').replaceChildren(...deck.map((d,i)=>el('div',{className:'row'},img(d.id),el('span',{textContent:d.name}),/^(snd|mac):/.test(d.id)?'':admin(d,save),
+    el('button',{textContent:'↑',ariaLabel:'Move up',onclick:()=>{if(i){[deck[i-1],deck[i]]=[d,deck[i-1]];save()}}}),
+    el('button',{textContent:'Delete',onclick:()=>{deck.splice(i,1);save()}}))));
+}
+function save(){send({t:'deck',deck});draw();list()}
+function list(){
+  const q=$('#find').value.toLowerCase();
+  $('#all').replaceChildren(...apps.filter(([id,n])=>n.toLowerCase().includes(q)&&!deck.some(d=>d.id===id)).slice(0,30).map(([id,name])=>{
+    const item={id,name};
+    return el('div',{className:'row'},img(id),el('span',{textContent:name}),admin(item),el('button',{textContent:'Add',onclick:()=>{
+      if(deck.length>=100)return say('Deck is full');deck.push(item);save()}}));
+  }));
+}
+$('#find').oninput=list;
+const label=n=>({Input:'Keyboard & mouse',DeckSettings:'Deck settings'})[n]||n;
+function go(n){
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==n);
+  $('#title').textContent=label(n);$('nav').hidden=true;
+  $('#gear').hidden=n!=='Deck'&&n!=='DeckSettings';$('#gear').textContent=n==='DeckSettings'?'✕':'+';
+  if(n==='DeckSettings')send({t:'apps'});
+  if(n==='Camera'&&!isSecureContext)$('#camInfo').textContent='The camera needs HTTPS. Tap Start camera to open the secure page.';
+}
+['Deck','Control','Input','NumPad','Storage','Camera'].forEach(n=>$('nav').append(el('button',{textContent:label(n),onclick:()=>go(n)})));
+$('#cfg').onclick=()=>go('Settings');
+$('#scrim').onclick=()=>$('nav').hidden=true;
+$('#gear').onclick=()=>go($('#DeckSettings').hidden?'DeckSettings':'Deck');
+$('#menu').onclick=e=>{e.stopPropagation();$('nav').hidden=!$('nav').hidden};
+$('main').onclick=()=>$('nav').hidden=true;
+
+const mods=new Set();let dragging=false;
+const paint=()=>document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',mods.has(b.dataset.k)||(dragging&&b.dataset.k==='drag')));
+function key(k){
+  if(/^(up|down|left|right|enter|backspace)$/.test(k)){$('#text').value='';old=[]}
+  send({t:'key',k:[...mods,k].join('+')});mods.clear();paint();
+}
+function press(k){
+  if(['ctrl','alt','shift','cmd'].includes(k))mods.has(k)?mods.delete(k):mods.add(k);
+  else if(k==='min'||k==='lock')send({t:k});
+  else if(k.endsWith('click'))send({t:'click',b:{l:'left',m:'middle',r:'right'}[k[0]]});
+  else if(k==='drag'){dragging=!dragging;send({t:'hold',on:dragging})}
+  else return key(k);
+  paint();
+}
+document.querySelectorAll('[data-keys]').forEach(box=>box.dataset.keys.split(',').forEach(p=>{
+  const [k,text]=p.split(':'),b=el('button',{className:'tile',textContent:text});
+  b.dataset.k=k;box.append(b);
+  if(k==='cmd')holdable(b,()=>mods.has(k)?press(k):key(k),()=>press(k));
+  else{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>press(k)}
+}));
+$('#ok').onpointerdown=e=>e.preventDefault();
+$('#ok').onclick=()=>key('enter');
+
+function setVol(v){v=Math.max(0,Math.min(100,v));hold=Date.now()+800;$('#vol').value=v;send({t:'vol',v})}
+$('#vol').oninput=e=>{setVol(+e.target.value);$('#num').value=e.target.value+'%'};
+$('#num').onfocus=e=>e.target.value='';
+$('#num').onchange=e=>{const v=parseInt(e.target.value);if(!isNaN(v))setVol(v);e.target.blur()};
+$('#num').onblur=e=>e.target.value=$('#vol').value+'%';
+$('#bri').onchange=e=>send({t:'bri',v:+e.target.value});
+$('#mute').onclick=()=>{send({t:'mute',on:!muted});showVol(+$('#vol').value,!muted)};
+$('#sadd').onclick=async()=>{
+  const f=$('#sfile').files[0];if(!f)return say('Choose an audio file');
+  say('Uploading…');
+  const r=await fetch('/sound?'+new URLSearchParams({name:$('#sname').value||f.name,file:f.name}),{method:'POST',body:f});
+  if(!r.ok)return say(await r.text());
+  deck=await r.json();$('#sname').value=$('#sfile').value='';draw();list();say('Sound added');
+};
+
+let old=[];
+const box=$('#text');
+box.oninput=()=>{
+  const now=Array.from(box.value);let i=0;
+  while(i<old.length&&old[i]===now[i])i++;
+  const added=now.slice(i);
+  if(mods.size&&added.length===1){key(added[0].toLowerCase());box.value=old.join('');return}
+  send({t:'type',back:old.length-i,text:added.join('')});old=now;
+};
+box.onbeforeinput=e=>{if(!box.value&&e.inputType==='deleteContentBackward')press('backspace')};
+box.onblur=()=>{box.value='';old=[]};
+
+let last,moved,wheel=0;
+const pad=$('#pad');
+pad.ontouchstart=e=>{last=e.touches[0];moved=false};
+pad.ontouchmove=e=>{
+  const t=e.touches[0],x=t.clientX-last.clientX,y=t.clientY-last.clientY;last=t;moved=true;
+  if(e.touches.length>1){wheel+=y*4;if(Math.abs(wheel)>40){send({t:'scroll',y:Math.round(wheel)});wheel=0}}
+  else send({t:'move',x:Math.round(x*1.6),y:Math.round(y*1.6)});
+};
+pad.ontouchend=e=>{if(!moved&&!e.touches.length)send({t:'click',b:'left'});moved=true};
+
+$('#pin').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
+$('#enter').onclick=async()=>{
+  const r=await fetch('/login',{method:'POST',body:JSON.stringify({pin:$('#pin').value})});
+  if(r.ok){$('#pin').value='';connect()}else say(r.status===429?'Too many attempts. Please wait.':'Wrong PIN');
+};
+$('#pin').onkeydown=e=>{if(e.key==='Enter')$('#enter').click()};
+$('#out').onclick=async()=>{await fetch('/logout',{method:'POST'});delete localStorage.deck;delete localStorage.home;location.reload()};
+
+const theme=t=>document.documentElement.dataset.theme=t;
+let saved;try{saved=localStorage.theme}catch{}
+theme(saved||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';theme(t);try{localStorage.theme=t}catch{}};
+try{if(localStorage.deck){deck=JSON.parse(localStorage.deck);show('app');draw()}}catch{}
+$('#domain').textContent=localStorage.domain||location.hostname;
+$('#full').onclick=()=>{
+  const d=document,root=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement)return(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+  const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+  enter?enter.call(root):say('Full screen is not supported by this browser');
+};
+let base=visualViewport.height,typing=false;
+visualViewport.onresize=()=>{
+  const h=visualViewport.height,a=document.activeElement;
+  if(!a.matches('input,textarea')){base=h;typing=false}
+  else if(h<base-150)typing=true;
+  else if(typing){typing=false;a.blur()}
+};
+function tls(m){
+  const on=location.protocol==='https:';
+  $('#tlsInfo').textContent=on?'You are using the secure connection.':m.https?'Install the certificate once, then open the secure page.':'HTTPS is off. The port may be in use, so change HTTPS_PORT in .env.';
+  $('#goTls').hidden=on||!m.https;
+  secureUrl=m.https?'https://'+m.domain+(m.https===443?'':':'+m.https):'';
+  $('#goTls').onclick=()=>location.href=secureUrl;
+}
+$('#getCa').onclick=()=>el('a',{href:'/ca.crt',download:'zedepe-ca.crt'}).click();
+let cam=null,facing='user',secureUrl='',rec=null,starting=false;
+const view=$('#view'),canvas=document.createElement('canvas');
+const camText=t=>$('#camInfo').textContent=t;
+const getCam=()=>navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}}});
+function stopCam(text){
+  if(!cam)return;
+  if(rec&&rec.state==='recording')rec.stop();
+  const c=cam;cam=null;
+  c.ws.close();c.stream.getTracks().forEach(t=>t.stop());c.lock&&c.lock.release();
+  view.srcObject=null;$('#camBtn').textContent='Start camera';camText(text||'');
+}
+async function startCam(){
+  if(!isSecureContext){
+    if(secureUrl)location.href=secureUrl;else camText('HTTPS is off. Check HTTPS_PORT in .env.');
+    return;
+  }
+  let stream;
+  try{stream=await getCam()}catch{return camText('Camera permission was denied, or the camera is busy.')}
+  const s=cam={stream,ws:new WebSocket(location.origin.replace('http','ws')+'/cam')};
+  view.srcObject=stream;$('#camBtn').textContent='Stop camera';camText('Connecting…');
+  navigator.wakeLock?.request('screen').then(l=>cam===s?s.lock=l:l.release()).catch(()=>{});
+  let sent=0;
+  const frame=()=>{
+    if(cam!==s)return;
+    if(!view.videoWidth)return setTimeout(frame,50);
+    canvas.width=view.videoWidth;canvas.height=view.videoHeight;
+    canvas.getContext('2d').drawImage(view,0,0);
+    sent=Date.now();
+    canvas.toBlob(b=>cam===s&&s.ws.readyState===1&&s.ws.send(b),'image/jpeg',.7);
+  };
+  s.ws.onmessage=e=>{
+    if(e.data==='ok')setTimeout(frame,Math.max(0,33-(Date.now()-sent)));
+    else if(e.data.startsWith('ready:')){camText('Streaming to '+e.data.slice(6));frame()}
+    else{s.preview=true;camText(e.data+' Photos still work.')}
+  };
+  s.ws.onclose=()=>{if(cam===s&&!s.preview)stopCam('Connection closed.')};
+}
+$('#camBtn').onclick=()=>cam?stopCam():startCam();
+$('#camFlip').onclick=async()=>{
+  if(rec)return say('Stop recording first');
+  facing=facing==='user'?'environment':'user';
+  if(!cam)return;
+  cam.stream.getTracks().forEach(t=>t.stop());
+  try{cam.stream=await getCam()}catch{return stopCam('Cannot switch camera.')}
+  view.srcObject=cam.stream;
+};
+$('#shot').onclick=async()=>{
+  if(!cam)return say('Start the camera first');
+  say('Taking photo…');
+  let blob;
+  try{blob=await new ImageCapture(cam.stream.getVideoTracks()[0]).takePhoto()}
+  catch{
+    const still=document.createElement('canvas');still.width=view.videoWidth;still.height=view.videoHeight;
+    still.getContext('2d').drawImage(view,0,0);
+    blob=await new Promise(done=>still.toBlob(done,'image/jpeg',.95));
+  }
+  const r=await fetch('/photo',{method:'POST',body:blob});
+  say(r.ok?'Saved to Pictures\\Zedepe':await r.text());
+};
+$('#recBtn').onclick=async()=>{
+  if(rec){if(rec.state==='recording')rec.stop();return}
+  if(starting)return;
+  if(!cam)return say('Start the camera first');
+  starting=true;
+  const s=cam,button=$('#recBtn');
+  let mic,timer;
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:true})}catch{say('No microphone access, recording without sound')}
+  starting=false;
+  if(cam!==s){mic&&mic.getTracks().forEach(t=>t.stop());return}
+  const type=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const stream=new MediaStream([...s.stream.getVideoTracks(),...(mic?mic.getAudioTracks():[])]);
+  const r=rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6});
+  const socket=new WebSocket(location.origin.replace('http','ws')+'/record?ext='+(type.includes('mp4')?'mp4':'webm'));
+  const finish=()=>{
+    clearInterval(timer);mic&&mic.getTracks().forEach(t=>t.stop());
+    if(rec===r)rec=null;
+    button.textContent='Record';button.classList.remove('playing');
+  };
+  socket.onopen=()=>{
+    if(cam!==s){socket.close();return}
+    r.start(1000);button.classList.add('playing');
+    const began=Date.now();
+    const tick=()=>{const t=Math.floor((Date.now()-began)/1000);button.textContent=`Stop ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
+    tick();timer=setInterval(tick,500);
+  };
+  r.ondataavailable=e=>e.data.size&&socket.readyState===1&&socket.send(e.data);
+  r.onstop=()=>{if(socket.readyState===1)socket.send('stop');finish()};
+  socket.onmessage=e=>{say(e.data);socket.close()};
+  socket.onclose=()=>{r.state==='recording'?r.stop():finish()};
+};
+const KB=('esc f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14 f15 f16 f17 f18 f19 f20 ` 1 2 3 4 5 6 7 8 9 0 - = backspace tab q w e r t y u i o p [ ] \\ caps_lock a s d f g h j k l ; \' enter shift z x c v b n m , . / shift_r ctrl cmd alt space alt_gr ctrl_r menu print_screen scroll_lock pause insert home page_up delete end page_down up left down right media_play_pause media_previous media_next media_volume_mute media_volume_down media_volume_up').split(' ');
+const NUM={num_lock:['NumLock'],num_divide:['/'],num_multiply:['*'],num_subtract:['−'],num7:['7','Home'],num8:['8','▲'],num9:['9','PgUp'],num_add:['+'],num4:['4','◀'],num5:['5','·'],num6:['6','▶'],num1:['1','End'],num2:['2','▼'],num3:['3','PgDn'],num_enter:['Enter'],num0:['0','Ins'],num_decimal:['.','Del']};
+const LABEL={cmd:'⊞ Win',shift_r:'Right Shift',ctrl_r:'Right Ctrl',alt_gr:'Alt Gr',backspace:'⌫ Backspace',caps_lock:'Caps Lock',print_screen:'PrtSc',scroll_lock:'ScrLk',page_up:'PgUp',page_down:'PgDn',up:'▲',down:'▼',left:'◀',right:'▶',media_play_pause:'Play/Pause',media_previous:'Previous',media_next:'Next',media_volume_mute:'Mute',media_volume_down:'Vol −',media_volume_up:'Vol +'};
+const keyName=k=>NUM[k]?'Num '+NUM[k][0]:LABEL[k]||(k.length>1?k[0].toUpperCase()+k.slice(1):k.toUpperCase());
+let chosen=[];
+function showChosen(){
+  $('#chips').textContent=chosen.length?chosen.map(keyName).join('  +  '):'No keys chosen (2 to 10)';
+  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',chosen.includes(b.dataset.m)));
+}
+[['#kbKeys',KB],['#npKeys',Object.keys(NUM)]].forEach(([id,names])=>names.forEach(k=>{
+  const b=el('button',{textContent:NUM[k]?NUM[k][0]:keyName(k),onclick:()=>{
+    if(chosen.includes(k))chosen=chosen.filter(x=>x!==k);
+    else if(chosen.length<10)chosen.push(k);
+    else say('Maximum 10 keys');
+    showChosen();
+  }});
+  b.dataset.m=k;$(id).append(b);
+}));
+$('#pick').onclick=()=>$('#picker').hidden=!$('#picker').hidden;
+$('#msave').onclick=()=>{
+  const name=$('#mname').value.trim();
+  if(!name||chosen.length<2)return say('Enter a name and choose at least 2 keys');
+  if(deck.length>=100)return say('Deck is full');
+  deck.push({id:'mac:'+Date.now().toString(36),name,keys:chosen,seq:$('#seq').checked});
+  chosen=[];$('#mname').value='';$('#picker').hidden=true;showChosen();save();say('Macro saved');
+};
+showChosen();
+document.querySelectorAll('.np').forEach(area=>Object.keys(NUM).forEach(k=>{
+  const b=el('button',{onpointerdown:e=>e.preventDefault(),onclick:()=>key(k)});
+  b.dataset.n=k;area.append(b);
+}));
+function setNum(on){
+  document.querySelectorAll('[data-n]').forEach(b=>{
+    const t=NUM[b.dataset.n];b.textContent=!on&&t[1]?t[1]:t[0];
+    if(b.dataset.n==='num_lock')b.classList.toggle('on',on);
+  });
+}
+setNum(true);
+document.querySelectorAll('[data-press]').forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>press(b.dataset.press)});
+$('main').addEventListener('scroll',()=>$('#Input').classList.toggle('mini',$('.typebar').getBoundingClientRect().top<=$('main').getBoundingClientRect().top+1));
+let talk=null;
+function stopTalk(text){
+  if(!talk)return;
+  const t=talk;talk=null;
+  t.socket.close();t.audio.close();t.stream.getTracks().forEach(x=>x.stop());
+  $('#micBtn').textContent='Start mic';$('#micBtn').classList.remove('playing');
+  if(text)say(text);
+}
+$('#micBtn').onclick=async()=>{
+  if(talk)return stopTalk();
+  if(!isSecureContext){if(secureUrl)location.href=secureUrl;else camText('HTTPS is off. Check HTTPS_PORT in .env.');return}
+  const button=$('#micBtn');button.disabled=true;
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch{return say('Microphone permission was denied')}
+  finally{button.disabled=false}
+  const audio=new AudioContext({sampleRate:48000}),node=audio.createScriptProcessor(1024,1,1);
+  const socket=new WebSocket(location.origin.replace('http','ws')+'/mic');
+  const t=talk={stream,audio,socket};
+  node.onaudioprocess=e=>{
+    if(socket.readyState===1&&socket.bufferedAmount<32768)socket.send(Int16Array.from(e.inputBuffer.getChannelData(0),v=>Math.max(-1,Math.min(1,v))*32767));
+  };
+  audio.createMediaStreamSource(stream).connect(node);node.connect(audio.destination);
+  socket.onmessage=e=>e.data==='ready'?say('Microphone is live'):stopTalk(e.data);
+  socket.onclose=()=>{if(talk===t)stopTalk('Microphone disconnected')};
+  button.textContent='Stop mic';button.classList.add('playing');
+  navigator.wakeLock?.request('screen').catch(()=>{});
+};
+connect();
+</script>
+<script src="/storage.js"></script>
+</body>
+</html>
