@@ -1,10 +1,10 @@
-VSVersionInfo(ffi=FixedFileInfo(filevers=(1,4,3,0), prodvers=(1,4,3,0)), kids=[
+VSVersionInfo(ffi=FixedFileInfo(filevers=(1,4,4,0), prodvers=(1,4,4,0)), kids=[
   StringFileInfo([StringTable('040904B0', [
     StringStruct('CompanyName', 'ZEDEPE'),
     StringStruct('FileDescription', 'Zedepe Remote'),
-    StringStruct('FileVersion', '1.4.3'),
+    StringStruct('FileVersion', '1.4.4'),
     StringStruct('ProductName', 'Zedepe Remote'),
-    StringStruct('ProductVersion', '1.4.3'),
+    StringStruct('ProductVersion', '1.4.4'),
     StringStruct('LegalCopyright', 'Copyright (C) 2026 ZEDEPE'),
     StringStruct('Comments', 'Developed by Rumah Kardus Dev')])]),
   VarFileInfo([VarStruct('Translation', [1033, 1200])])])

@@ -13,3 +13,5 @@ certs/
 *.key
 *.crt
 vendor/
+music.json
+database/

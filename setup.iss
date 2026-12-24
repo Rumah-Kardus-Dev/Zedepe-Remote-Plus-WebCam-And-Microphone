@@ -11,12 +11,12 @@
 [Setup]
 AppId=Zedepe Remote
 AppName=Zedepe Remote Plus
-AppVersion=1.4.3
+AppVersion=1.4.4
 AppPublisher=ZEDEPE
 AppContact=Rumah Kardus Dev
 AppComments=Developed by Rumah Kardus Dev
 AppCopyright=Copyright (C) 2026 ZEDEPE
-VersionInfoVersion=1.4.3
+VersionInfoVersion=1.4.4
 VersionInfoCompany=ZEDEPE
 VersionInfoDescription=Zedepe Remote Setup - Rumah Kardus Dev
 SetupIconFile=icon.ico
@@ -28,18 +28,20 @@ PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesEnvironment=yes
 OutputDir=output
-OutputBaseFilename=zedepe_remote_plus_v1.4.3
+OutputBaseFilename=zedepe_remote_plus_v1.4.4
 
 [Tasks]
 Name: path; Description: "Add to PATH"
 
 [Files]
+Source: "icons\*"; DestDir: "{app}\icons"; Flags: ignoreversion
 Source: "vendor\vbcable\*"; DestDir: "{app}\vbcable"; Flags: recursesubdirs ignoreversion
 Source: "dist\zr\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "index.html"; DestDir: "{app}"; Flags: ignoreversion
 Source: "storage.js"; DestDir: "{app}"; Flags: ignoreversion
+Source: "music.js"; DestDir: "{app}"; Flags: ignoreversion
 Source: "favicon.png"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#EnvFile}"; DestDir: "{app}"; DestName: ".env"; Flags: onlyifdoesntexist
+Source: "{#EnvFile}"; DestDir: "{app}\database"; DestName: ".env"; Flags: onlyifdoesntexist
 
 [Registry]
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: path; Check: NeedsPath
@@ -47,18 +49,21 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
 [Run]
 Filename: "{sys}\icacls.exe"; Parameters: """{app}"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX"; Flags: runhidden
 Filename: "{app}\vbcable\VBCABLE_Setup_x64.exe"; Parameters: "-i -h"; Description: "Install VB-CABLE virtual microphone (donationware by VB-Audio, www.vb-cable.com)"; Flags: postinstall runascurrentuser waituntilterminated; Check: NeedsCable
-Filename: "{sys}\notepad.exe"; Parameters: """{app}\.env"""; Description: "Set up PIN"; Flags: {#PinFlags}
+Filename: "{sys}\notepad.exe"; Parameters: """{app}\database\.env"""; Description: "Set up PIN"; Flags: {#PinFlags}
 
 [UninstallRun]
 Filename: "{app}\zr.exe"; Parameters: "stop"; Flags: runhidden; RunOnceId: "stop"
 
 [UninstallDelete]
+Type: filesandordirs; Name: "{app}\database"
+Type: filesandordirs; Name: "{app}\icons"
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\sounds"
 Type: filesandordirs; Name: "{app}\cache"
 Type: filesandordirs; Name: "{app}\certs"
 Type: files; Name: "{app}\.secret"
 Type: files; Name: "{app}\deck.json"
+Type: files; Name: "{app}\music.json"
 Type: files; Name: "{app}\zr.log"
 Type: files; Name: "{app}\.env"
 Type: dirifempty; Name: "{app}"
@@ -99,6 +104,11 @@ begin
   Result := not Exec('powershell.exe', '-NoProfile -Command "if (Get-CimInstance Win32_SoundDevice | Where-Object Name -like ''*VB-Audio Virtual Cable*'') { exit 1 }"', '', SW_HIDE, ewWaitUntilTerminated, C) or (C = 0);
 end;
 
+procedure MoveToData(N: String);
+begin
+  RenameFile(ExpandConstant('{app}\') + N, ExpandConstant('{app}\database\') + N);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var C: Integer;
 begin
@@ -106,6 +116,13 @@ begin
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/end /tn Zedepe', '', SW_HIDE, ewWaitUntilTerminated, C);
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn Zedepe /f', '', SW_HIDE, ewWaitUntilTerminated, C);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM zr.exe', '', SW_HIDE, ewWaitUntilTerminated, C);
+  ForceDirectories(ExpandConstant('{app}\database'));
+  MoveToData('.env');
+  MoveToData('.secret');
+  MoveToData('deck.json');
+  MoveToData('music.json');
+  MoveToData('sounds');
+  MoveToData('certs');
   Result := '';
 end;
 

@@ -93,7 +93,7 @@ function draw(){
   shown=items.filter(i=>i.n.toLowerCase().includes(q)).sort((a,b)=>!dir?0:b.d-a.d||(k==='n'?a.n.localeCompare(b.n):b[k]-a[k]));
   list.replaceChildren(...shown.flatMap(i=>{
     const head=i.g&&i.g!==group?[el('h2',{textContent:group=i.g})]:[];
-    const row=el('button',{className:picked.has(i.p)?'item on':'item'},el('i',{textContent:i.d?'📁':'📄'}),el('span',{textContent:i.n}),el('small',{textContent:i.d?'':(i.s/1048576).toFixed(1)+' MB'}));
+    const row=el('button',{className:picked.has(i.p)?'item on':'item'},i.d?pic('folder','ico'):el('i',{className:'doc'}),el('span',{textContent:i.n}),el('small',{textContent:i.d?'':(i.s/1048576).toFixed(1)+' MB'}));
     holdable(row,()=>{if(!picked.size)return open(i);picked.has(i.p)?picked.delete(i.p):picked.add(i.p);draw()},
       ()=>{if(!dir)return;picked.add(i.p);draw();menu()});
     return [...head,row];

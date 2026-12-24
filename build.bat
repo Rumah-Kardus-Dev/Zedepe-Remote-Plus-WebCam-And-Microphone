@@ -16,7 +16,7 @@ set "ISCC="
 for %%v in (6 7) do for %%d in ("%ProgramFiles(x86)%" "%ProgramFiles%" "%LocalAppData%\Programs") do if exist "%%~d\Inno Setup %%v\ISCC.exe" set "ISCC=%%~d\Inno Setup %%v\ISCC.exe"
 if not defined ISCC (winget install -e --id JRSoftware.InnoSetup & echo Run build.bat again & pause & exit /b)
 "%ISCC%" "/DEnvFile=%ENVFILE%" setup.iss || goto fail
-echo Done: output\zedepe_remote_plus_v1.4.3.exe
+echo Done: output\zedepe_remote_plus_v1.4.4.exe
 pause
 exit /b
 :fail

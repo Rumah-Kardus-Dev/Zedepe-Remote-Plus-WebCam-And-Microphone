@@ -80,7 +80,7 @@ def setup(app, authed, app_dir, env):
         if bad or (source and os.path.dirname(n) == n):
             raise ValueError("Protected folder (read-only)")
 
-    secret = norm(app_dir / "certs")
+    secret = norm(app_dir / "database" / "certs")
 
     def private(paths):
         return any(inside(norm(p), secret) or inside(secret, norm(p)) for p in paths)

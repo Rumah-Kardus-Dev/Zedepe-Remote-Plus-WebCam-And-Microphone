@@ -3,7 +3,7 @@
 **Kontrol PC atau laptop Windows langsung dari browser HP melalui jaringan lokal.** Tidak perlu memasang aplikasi tambahan di HP dan tidak membutuhkan layanan cloud.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.4.3-blue?style=for-the-badge" alt="Version 1.4.3">
+  <img src="https://img.shields.io/badge/Version-1.4.4-blue?style=for-the-badge" alt="Version 1.4.4">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Developer-Rumah%20Kardus%20Dev-black?style=for-the-badge" alt="Developer: Rumah Kardus Dev">
 </p>
@@ -62,6 +62,11 @@
 ### 🔢 NumPad
 - Halaman numpad lengkap dengan status NumLock yang mengikuti PC.
 
+### 🎵 Music Player
+- Memutar musik dari folder di PC, suaranya keluar dari PC tanpa membuka jendela apa pun.
+- Subfolder menjadi folder sortir, lengkap dengan cover album, pencarian, shuffle, dan repeat.
+- Mendukung MP3, FLAC, WAV, M4A, OGG, Opus, WMA, dan format lainnya.
+
 ### 🔐 Keamanan dan Personalisasi
 - Login menggunakan PIN.
 - Sesi login tersimpan.
@@ -97,7 +102,7 @@ build.bat
 Setelah proses build selesai, file installer tersedia di:
 
 ```text
-output\zedepe_remote_plus_v1.4.3.exe
+output\zedepe_remote_plus_v1.4.4.exe
 ```
 
 Jalankan installer dan ikuti proses instalasi. Lokasi instalasi dapat dipilih (default `C:\Zedepe Remote`), dan harus berupa folder baru atau kosong. Masukkan PIN yang akan digunakan untuk mengakses panel.
@@ -156,7 +161,7 @@ Aplikasi Camera bawaan Windows belum dapat mendeteksi kamera virtual ini.
 File konfigurasi `.env` berada di folder instalasi. Untuk lokasi default:
 
 ```text
-C:\Zedepe Remote\.env
+C:\Zedepe Remote\database\.env
 ```
 
 Setelah mengubah konfigurasi, restart service agar perubahan diterapkan:
@@ -180,6 +185,10 @@ zr start
 | `MOUSE_SPEED` | Pengali kecepatan pergerakan mouse. |
 | `MAX_SHORTCUTS` | Batas jumlah tombol Deck (maksimal 100). |
 | `PROTECTED` | Daftar folder tambahan yang bersifat read-only, dipisahkan menggunakan `;`. |
+
+### Backup
+
+Semua pengaturan ada di folder `database` di dalam folder instalasi: `.env`, `deck.json`, `music.json`, dan folder `sounds`. Cukup salin folder tersebut.
 
 ## Arsitektur
 

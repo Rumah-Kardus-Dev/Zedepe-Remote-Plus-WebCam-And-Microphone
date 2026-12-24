@@ -99,6 +99,42 @@ nav,#login{overflow-y:auto}
 .sw{width:96px;height:48px;min-height:0;padding:0;border-radius:24px;background:none}.sw svg{display:block}
 .sky{fill:#6fbdf5;transition:fill .45s}.knob{transition:transform .45s cubic-bezier(.5,1.4,.5,1)}.day,.night{transition:opacity .35s}.night{opacity:0}
 :root[data-theme=dark] .sky{fill:#000}:root[data-theme=dark] .knob{transform:translateX(48px)}:root[data-theme=dark] .night{opacity:1}:root[data-theme=dark] .day{opacity:0}:root[data-theme=dark] .sw{box-shadow:0 0 0 1px #fff8}
+.foot small{display:block;font-size:11px;font-weight:400;opacity:.55;overflow:hidden;text-overflow:ellipsis}
+:root{--bg:#e6e9f0;--card:#fff;--soft:#ffffffb3;--sh:0 10px 26px #1b2a4a24;--glass:linear-gradient(145deg,#fff,#ffffffa6);--edge:inset 0 1px 1px #fff,inset 0 -2px 4px #1b2a4a0f,0 0 0 1px #1b2a4a14,0 10px 24px #1b2a4a29}
+:root[data-theme=dark]{--bg:#000;--card:#ffffff1c;--soft:#ffffff14;--sh:0 8px 24px #000;--glass:linear-gradient(145deg,#ffffff33,#ffffff12);--edge:inset 0 1px 1px #ffffff66,inset 0 -1px 1px #ffffff1f,0 8px 20px #000}
+button,input,select,textarea{background:var(--glass);box-shadow:var(--edge);border-radius:22px}
+main,header{padding-left:24px;padding-right:24px}h2{margin:38px 0 18px}.grid{gap:22px 18px}.row{gap:14px;margin-bottom:20px}
+.item{margin-bottom:16px;padding:14px 16px;gap:16px}
+.item b,.mini-player b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.item small,.mini-player small,.folders small{display:block;font-size:12px;opacity:.55;overflow:hidden;text-overflow:ellipsis}
+#tiles{gap:28px 14px}
+.app{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;text-align:center}
+.app span{max-width:100%;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.glass{width:78px;height:78px;padding:0;border-radius:26px;display:grid;place-items:center}.glass img{width:52px;height:52px;object-fit:contain}
+.ico{width:32px;height:32px;object-fit:contain}
+.doc{width:24px;height:30px;margin:0 4px;border:2px solid;border-radius:5px;opacity:.55}
+.foot img{width:28px;height:28px;vertical-align:middle}:root:not([data-theme=dark]) .foot img{filter:brightness(.25)}
+main:has(#Music:not([hidden])){padding-bottom:0;overflow:hidden}
+#Music:not([hidden]){display:flex;flex-direction:column;height:100%}
+#Music .scroll,.editor .scroll{flex:1;min-height:0;overflow-y:auto;margin:0 -10px;padding:18px 10px 24px}
+.art{width:52px;height:52px;border-radius:14px;object-fit:cover;flex:none}
+.noart{display:block;background:radial-gradient(circle,var(--bg) 14%,#7b6cf6 16% 38%,#4a3fb0 40%)}
+.center{display:block;margin:30vh auto;padding:18px 30px}
+.chev{flex:none;position:relative;width:44px;height:44px;min-height:0;padding:0;border-radius:50%}
+.chev::before{content:"";position:absolute;left:17px;top:16px;width:10px;height:10px;border-left:2.5px solid;border-bottom:2.5px solid;transform:rotate(45deg)}
+.chev.down::before{left:16px;top:13px;transform:rotate(-45deg)}
+.bare{background:none;box-shadow:none;padding:0;min-height:0;flex:none}.bare img{width:42px;height:42px;object-fit:contain;display:block}.bare.big img{width:58px;height:58px}
+.mini-player{display:flex;gap:10px;align-items:center;margin-bottom:16px;padding:12px 14px;border-radius:30px;background:var(--glass);box-shadow:var(--edge);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+.mini-player span{flex:1;min-width:0;white-space:nowrap;overflow:hidden}.mini-player .bare img{width:34px;height:34px}.mini-player .bare.big img{width:42px;height:42px}
+.folders{grid-template-columns:1fr}.folders .item{box-shadow:var(--edge);background:var(--glass);border-radius:22px;margin:0}
+.close{flex:none;width:40px;min-height:40px;padding:0;border-radius:50%}
+.sheet{background:var(--glass);box-shadow:var(--edge);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}
+.editor.now{background-size:cover;background-position:center;color:#fff;justify-content:space-between;gap:14px;padding:20px 28px 40px;overflow-y:auto}
+.now>.chev{align-self:flex-start;color:#fff;background:#ffffff26;box-shadow:inset 0 1px 1px #ffffff55}
+.cover{display:grid;place-items:center}.huge{width:min(100%,46dvh);height:auto;aspect-ratio:1;border-radius:34px;box-shadow:0 20px 50px #0008}
+.now .row{margin:0}.now .row span{flex:1;min-width:0}.now .row b{display:block;font-size:26px;font-weight:400}.now .row small{display:block;opacity:.65}
+.now input[type=range]{accent-color:#fff}.times{display:flex;justify-content:space-between;font-size:13px;opacity:.7}
+.ctrl{display:flex;justify-content:space-between;align-items:center}.ctrl i{width:42px}.ctrl .bare img{width:36px;height:36px}.ctrl .bare.big img{width:84px;height:84px}
 </style>
 </head>
 <body>
@@ -109,7 +145,7 @@ nav,#login{overflow-y:auto}
 </div></div>
 <div id="app" hidden>
 <header><button id="menu" aria-label="Open menu">☰</button><h1 id="title">Deck</h1><button id="gear" aria-label="Deck settings">+</button></header>
-<nav hidden><div class="foot"><button id="cfg" aria-label="Settings">⚙</button><span id="domain"></span><button id="full" aria-label="Full screen">⛶</button></div></nav><div id="scrim"></div>
+<nav hidden><div class="foot"><button id="cfg" aria-label="Settings"><img src="/icons/setting.png" alt=""></button><span id="domain"></span><button id="full" aria-label="Full screen">⛶</button></div></nav><div id="scrim"></div>
 <main>
   <section id="Deck"><div class="grid" id="tiles"></div></section>
   <section id="Control" hidden>
@@ -131,6 +167,7 @@ nav,#login{overflow-y:auto}
   </section>
   <section id="Camera" hidden><video id="view" autoplay muted playsinline></video><h2 id="camInfo"></h2><div class="row" style="flex-wrap:wrap;justify-content:center"><button id="camBtn" class="primary">Start camera</button><button id="camFlip">Flip camera</button><button id="shot">Take photo</button><button id="recBtn">Record</button><button id="micBtn">Start mic</button></div></section>
   <section id="NumPad" hidden><div class="np"></div></section>
+  <section id="Music" hidden></section>
   <section id="Storage" hidden></section>
   <section id="DeckSettings" hidden>
     <h2 id="count"></h2><div id="mine"></div>
@@ -141,7 +178,7 @@ nav,#login{overflow-y:auto}
   <section id="Settings" hidden>
     <h2>Appearance</h2><button id="theme" class="sw" aria-label="Dark mode"><svg viewBox="0 0 96 48" width="96" height="48"><rect class="sky" width="96" height="48" rx="24"/><g class="night" fill="#fff"><circle cx="16" cy="12" r="1.5"/><circle cx="32" cy="30" r="1"/><circle cx="44" cy="10" r="1"/><circle cx="12" cy="34" r="1"/><circle cx="40" cy="39" r="1.5"/><circle cx="27" cy="17" r="1"/></g><g class="knob"><g class="day"><circle cx="27" cy="20" r="12" fill="#ffc933"/><path fill="#fff" d="M14 38a7 7 0 0 1 3-13 9 9 0 0 1 16 3 5 5 0 0 1-1 10z"/></g><g class="night"><circle cx="24" cy="24" r="17" fill="#f2f2f2"/><circle cx="18" cy="18" r="3" fill="#bbb"/><circle cx="30" cy="28" r="4" fill="#bbb"/></g></g></svg></button>
     <h2>Secure connection (HTTPS)</h2><p id="tlsInfo"></p><h2></h2><div class="row"><button id="getCa">Download certificate</button><button id="goTls" hidden>Open secure page</button></div>
-    <h2>About</h2><p>Zedepe Remote Plus v1.4.3<br>Publisher: ZEDEPE<br>Developer: Rumah Kardus Dev<br>VB-CABLE by VB-Audio (www.vb-cable.com) is donationware.</p>
+    <h2>About</h2><p>Zedepe Remote Plus v1.4.4<br>Publisher: ZEDEPE<br>Developer: Rumah Kardus Dev<br>VB-CABLE by VB-Audio (www.vb-cable.com) is donationware.</p>
     <h2>Account</h2><button id="out">Log out</button>
   </section>
 </main>
@@ -153,7 +190,8 @@ let ws,deck=[],apps=[];
 const send=o=>ws&&ws.readyState===1?ws.send(JSON.stringify(o)):say('Reconnecting…');
 const say=t=>{$('#msg').textContent=t;setTimeout(()=>$('#msg').textContent='',3000)};
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-const img=id=>id.startsWith('mac:')?el('b',{textContent:'⌨️',style:'font-size:32px'}):id.startsWith('snd:')?el('b',{textContent:'🔊',style:'font-size:32px'}):el('img',{src:'/icon?id='+encodeURIComponent(id),alt:'',loading:'lazy'});
+const pic=(name,className='')=>el('img',{src:'/icons/'+name+'.png',className,alt:''});
+const img=id=>id.startsWith('mac:')?pic('macro'):id.startsWith('snd:')?pic('audio'):el('img',{src:'/icon?id='+encodeURIComponent(id),alt:'',loading:'lazy'});
 let muted=false,hold=0;
 function showVol(v,m){
   muted=m;$('#mute').textContent=m?'Unmute':'Mute';
@@ -168,7 +206,7 @@ function connect(){
   s.onmessage=e=>{
     const m=JSON.parse(e.data);
     if(m.t==='vol'){showVol(m.vol,m.mute);setNum(m.num)}
-    else if(m.t==='state'){deck=m.deck;showVol(m.vol,m.mute);$('#domain').textContent=localStorage.domain=m.domain;tls(m);draw()}
+    else if(m.t==='state'){deck=m.deck;showVol(m.vol,m.mute);showHost(m.pc,m.domain);tls(m);draw()}
     else if(m.t==='bri'){$('#briBox').hidden=m.bri===null;$('#bri').value=m.bri}
     else if(m.t==='deck'){deck=m.deck;draw();list()}
     else if(m.t==='apps'){apps=m.apps;list()}
@@ -196,8 +234,8 @@ let playing=[];
 const mark=()=>document.querySelectorAll('#tiles button').forEach(b=>b.classList.toggle('playing',playing.includes(b.dataset.id)));
 const admin=(d,after)=>el('label',{},el('input',{type:'checkbox',checked:!!d.admin,onchange:e=>{d.admin=e.target.checked;after&&after()}}),' Admin');
 function draw(){
-  $('#tiles').replaceChildren(...deck.map(d=>{const b=el('button',{className:'tile',onclick:()=>send({t:'run',id:d.id})},img(d.id),el('span',{textContent:d.name}));b.dataset.id=d.id;return b}));
-  if(!deck.length)$('#tiles').textContent='No shortcuts yet. Tap ⚙ to add some.';
+  $('#tiles').replaceChildren(...deck.map(d=>{const b=el('button',{className:'glass',ariaLabel:d.name,onclick:()=>send({t:'run',id:d.id})},img(d.id));b.dataset.id=d.id;return el('div',{className:'app'},b,el('span',{textContent:d.name}))}));
+  if(!deck.length)$('#tiles').textContent='No shortcuts yet. Tap + to add some.';
   mark();
   try{localStorage.deck=JSON.stringify(deck)}catch{}
   $('#count').textContent=`Your shortcuts (${deck.length}/100)`;
@@ -215,18 +253,18 @@ function list(){
   }));
 }
 $('#find').oninput=list;
-const label=n=>({Input:'Keyboard & mouse',DeckSettings:'Deck settings'})[n]||n;
+const label=n=>({Input:'Keyboard & mouse',DeckSettings:'Deck settings',Music:'Music Player'})[n]||n;
 function go(n){
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==n);
-  $('#title').textContent=label(n);$('nav').hidden=true;
-  $('#gear').hidden=n!=='Deck'&&n!=='DeckSettings';$('#gear').textContent=n==='DeckSettings'?'✕':'+';
+  sessionStorage.page=n;$('#title').textContent=label(n);$('nav').hidden=true;
+  $('#gear').hidden=n!=='Deck'&&n!=='DeckSettings'&&n!=='Music';$('#gear').textContent=n==='DeckSettings'?'✕':'+';
   if(n==='DeckSettings')send({t:'apps'});
   if(n==='Camera'&&!isSecureContext)$('#camInfo').textContent='The camera needs HTTPS. Tap Start camera to open the secure page.';
 }
-['Deck','Control','Input','NumPad','Storage','Camera'].forEach(n=>$('nav').append(el('button',{textContent:label(n),onclick:()=>go(n)})));
+['Deck','Music','Control','Input','NumPad','Camera','Storage'].forEach(n=>$('nav').append(el('button',{textContent:label(n),onclick:()=>go(n)})));
 $('#cfg').onclick=()=>go('Settings');
 $('#scrim').onclick=()=>$('nav').hidden=true;
-$('#gear').onclick=()=>go($('#DeckSettings').hidden?'DeckSettings':'Deck');
+$('#gear').onclick=()=>$('#Music').hidden?go($('#DeckSettings').hidden?'DeckSettings':'Deck'):musicMenu();
 $('#menu').onclick=e=>{e.stopPropagation();$('nav').hidden=!$('nav').hidden};
 $('main').onclick=()=>$('nav').hidden=true;
 
@@ -303,7 +341,7 @@ let saved;try{saved=localStorage.theme}catch{}
 theme(saved||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 $('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';theme(t);try{localStorage.theme=t}catch{}};
 try{if(localStorage.deck){deck=JSON.parse(localStorage.deck);show('app');draw()}}catch{}
-$('#domain').textContent=localStorage.domain||location.hostname;
+showHost(localStorage.pc||'',localStorage.domain||location.hostname);
 $('#full').onclick=()=>{
   const d=document,root=d.documentElement;
   if(d.fullscreenElement||d.webkitFullscreenElement)return(d.exitFullscreen||d.webkitExitFullscreen).call(d);
@@ -483,8 +521,17 @@ $('#micBtn').onclick=async()=>{
   button.textContent='Stop mic';button.classList.add('playing');
   navigator.wakeLock?.request('screen').catch(()=>{});
 };
+function showHost(pc,domain){
+  localStorage.pc=pc;localStorage.domain=domain;
+  $('#domain').replaceChildren(pc||domain,el('small',{textContent:pc?domain:''}));
+}
+Object.entries({media_previous:'previous',media_play_pause:'play',media_next:'next'}).forEach(([k,name])=>{
+  const b=document.querySelector(`#Control [data-k="${k}"]`),wrap=el('div',{className:'app'}),text=b.textContent;
+  b.before(wrap);b.className='glass';b.replaceChildren(pic(name));wrap.append(b,el('span',{textContent:text}));
+});
 connect();
 </script>
 <script src="/storage.js"></script>
+<script src="/music.js"></script>
 </body>
 </html>

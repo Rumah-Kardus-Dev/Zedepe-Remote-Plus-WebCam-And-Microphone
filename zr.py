@@ -64,7 +64,7 @@ def running():
 
 
 def pin_ok():
-    for line in (DIR / ".env").read_text("utf-8-sig").splitlines():
+    for line in (DIR / "database" / ".env").read_text("utf-8-sig").splitlines():
         if line.startswith("PIN="):
             pin = line[4:].strip()
             return pin.isdigit() and len(pin) >= 6
@@ -114,9 +114,9 @@ def main():
             stop()
             print("Zedepe Remote stopped.")
         else:
-            subprocess.Popen(["notepad", str(DIR / ".env")])
+            subprocess.Popen(["notepad", str(DIR / "database" / ".env")])
     elif cmd == "status":
-        lines = (DIR / ".env").read_text("utf-8-sig").splitlines()
+        lines = (DIR / "database" / ".env").read_text("utf-8-sig").splitlines()
         port = next((l[5:].strip() for l in lines if l.startswith("PORT=")), "80")
         print("Service:", "running" if "RUNNING" in sh("sc", "query", NAME).stdout else "stopped")
         try:

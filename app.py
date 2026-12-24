@@ -14,10 +14,13 @@ from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf
 
 import certs
+import music
 import storage
 
 DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).parent
-ENV = dict(l.strip().split("=", 1) for l in (DIR / ".env").read_text("utf-8-sig").splitlines() if "=" in l and not l.startswith("#"))
+DATA = DIR / "database"
+DATA.mkdir(exist_ok=True)
+ENV = dict(l.strip().split("=", 1) for l in (DATA / ".env").read_text("utf-8-sig").splitlines() if "=" in l and not l.startswith("#"))
 PIN, PORT = ENV.get("PIN", "").strip(), int(ENV.get("PORT") or 80)
 DOMAIN = (ENV.get("DOMAIN") or "zedepe").strip().lower().removesuffix(".local") + ".local"
 ATTEMPTS, LOCK = int(ENV.get("LOGIN_ATTEMPTS") or 5), int(ENV.get("LOCK_SECONDS") or 60)
@@ -27,12 +30,12 @@ LIMIT = min(int(ENV.get("MAX_SHORTCUTS") or 100), 100)
 if not (PIN.isascii() and PIN.isdigit() and len(PIN) >= 6):
     sys.exit("PIN in .env must be at least 6 digits")
 
-SECRET = DIR / ".secret"
+SECRET = DATA / ".secret"
 if not SECRET.exists():
     SECRET.write_text(secrets.token_hex(32))
 TOKEN = hmac.new(SECRET.read_text().encode(), PIN.encode(), hashlib.sha256).hexdigest()
 
-DECK = DIR / "deck.json"
+DECK = DATA / "deck.json"
 user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
 user32.GetDC.restype = W.HDC
 user32.GetForegroundWindow.restype = W.HWND
@@ -134,7 +137,7 @@ async def send_brightness(ws):
 
 NAMES = set("ctrl alt shift cmd esc tab caps_lock enter space backspace delete insert home end page_up page_down up down left right print_screen menu media_play_pause media_next media_previous".split()) | {f"f{i}" for i in range(1, 13)}
 NAMES |= set(NUMPAD) | set("scroll_lock pause ctrl_r shift_r alt_gr media_volume_mute media_volume_up media_volume_down".split()) | {f"f{i}" for i in range(13, 21)}
-SOUNDS, winmm, spk = DIR / "sounds", ctypes.windll.winmm, [0, None]
+SOUNDS, winmm, spk = DATA / "sounds", ctypes.windll.winmm, [0, None]
 
 
 def speaker():
@@ -207,7 +210,7 @@ async def preload(app):
 
 
 async def ca_cert(r):
-    path = DIR / "certs" / "ca.crt"
+    path = DATA / "certs" / "ca.crt"
     if not path.exists():
         raise web.HTTPNotFound()
     return web.FileResponse(path, headers={"Content-Type": "application/x-x509-ca-cert",
@@ -481,7 +484,7 @@ async def socket_handler(r):
         raise web.HTTPUnauthorized()
     ws = web.WebSocketResponse(heartbeat=20)
     await ws.prepare(r)
-    await ws.send_json({**volume(), "t": "state", "deck": deck(), "domain": DOMAIN, "https": secure[0]})
+    await ws.send_json({**volume(), "t": "state", "deck": deck(), "domain": DOMAIN, "pc": os.environ.get("COMPUTERNAME", ""), "https": secure[0]})
     asyncio.create_task(send_brightness(ws))
     watcher = asyncio.create_task(watch(ws))
     async for msg in ws:
@@ -532,6 +535,8 @@ app.add_routes([web.get("/", index), web.post("/login", login), web.post("/logou
 app.cleanup_ctx.append(announce)
 app.on_startup.append(preload)
 storage.setup(app, authed, DIR, ENV)
+music.setup(app, authed, DIR)
+app.router.add_static("/icons", DIR / "icons")
 
 
 async def serve():
@@ -539,7 +544,7 @@ async def serve():
     await runner.setup()
     await web.TCPSite(runner, port=PORT).start()
     try:
-        await web.TCPSite(runner, port=HTTPS_PORT, ssl_context=certs.context(DIR / "certs", DOMAIN)).start()
+        await web.TCPSite(runner, port=HTTPS_PORT, ssl_context=certs.context(DATA / "certs", DOMAIN)).start()
         secure[0] = HTTPS_PORT
     except Exception as e:
         print("HTTPS unavailable:", e)
