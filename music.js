@@ -67,7 +67,7 @@ function addFolder(replace){
     const d=await get('/fs?'+new URLSearchParams({p}));
     const choose=btn('Choose',async()=>{history.back();say('Scanning…');await post({op:'add',path:d.path});load()},'primary');
     top.replaceChildren(el('button',{className:'chev',ariaLabel:'Back',onclick:()=>d.path?browse(d.up||''):history.back()}),el('span',{textContent:d.path||'This PC'}),d.path?choose:'');
-    rows.replaceChildren(...d.items.filter(i=>i.d).map(i=>el('button',{className:'item',onclick:()=>browse(i.p)},pic('folder','art'),el('span',{textContent:i.n}))));
+    rows.replaceChildren(...d.items.filter(i=>i.d).map(i=>el('button',{className:'item',onclick:()=>browse(i.p)},pic(/^[a-z]:\\$/i.test(i.p)?'disk':'folder','art'),el('span',{textContent:i.n}))));
   };
   const node=el('div',{className:'editor'},top,rows);
   replace===true?document.body.append(node):overlay(node);browse('');
