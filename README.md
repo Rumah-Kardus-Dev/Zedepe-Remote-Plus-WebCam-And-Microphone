@@ -3,7 +3,7 @@
 **Kontrol PC atau laptop Windows langsung dari browser HP melalui jaringan lokal.** Tidak perlu memasang aplikasi tambahan di HP dan tidak membutuhkan layanan cloud.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.4.4-blue?style=for-the-badge" alt="Version 1.4.4">
+  <img src="https://img.shields.io/badge/Version-1.4.5-blue?style=for-the-badge" alt="Version 1.4.5">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Developer-Rumah%20Kardus%20Dev-black?style=for-the-badge" alt="Developer: Rumah Kardus Dev">
 </p>
@@ -102,7 +102,7 @@ build.bat
 Setelah proses build selesai, file installer tersedia di:
 
 ```text
-output\zedepe_remote_plus_v1.4.4.exe
+output\zedepe_remote_plus_v1.4.5.exe
 ```
 
 Jalankan installer dan ikuti proses instalasi. Lokasi instalasi dapat dipilih (default `C:\Zedepe Remote`), dan harus berupa folder baru atau kosong. Masukkan PIN yang akan digunakan untuk mengakses panel.

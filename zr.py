@@ -11,6 +11,21 @@ def sh(*a):
     return subprocess.run(a, capture_output=True, text=True)
 
 
+def healthy():
+    try:
+        lines = (DIR / "database" / ".env").read_text("utf-8-sig").splitlines()
+        port = next((l[5:].strip() for l in lines if l.startswith("PORT=")), "80")
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        return opener.open(f"http://127.0.0.1:{port}/ping", timeout=5).read() == b"zedepe"
+    except Exception:
+        return False
+
+
+def note(text):
+    with open(DIR / "zr.log", "a", encoding="utf-8") as log:
+        log.write(f"{time.ctime()} {text}\n")
+
+
 def spawn(session):
     try:
         token = win32ts.WTSQueryUserToken(session)
@@ -38,15 +53,25 @@ class Service(win32serviceutil.ServiceFramework):
         win32event.SetEvent(self.halt)
 
     def SvcDoRun(self):
-        proc, current = None, None
+        proc, current, born, checked, fails = None, None, 0, 0, 0
         while win32event.WaitForSingleObject(self.halt, 3000) == win32event.WAIT_TIMEOUT:
-            session = win32ts.WTSGetActiveConsoleSessionId()
+            session, now = win32ts.WTSGetActiveConsoleSessionId(), time.time()
             alive = proc and win32process.GetExitCodeProcess(proc) == 259
-            if alive and session == current:
+            if alive and now - born > 60 and now - checked > 20:
+                checked = now
+                fails = 0 if healthy() else fails + 1
+            if alive and session == current and fails < 3:
                 continue
             if alive:
+                if fails >= 3:
+                    note("watchdog: panel not responding, restarting")
                 win32process.TerminateProcess(proc, 0)
-            proc, current = spawn(session), session
+            try:
+                proc = spawn(session)
+            except Exception as error:
+                proc = None
+                note(f"spawn failed: {error}")
+            current, born, fails = session, now, 0
         if proc:
             win32process.TerminateProcess(proc, 0)
 
@@ -84,7 +109,9 @@ def start():
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "agent":
-        sys.stdout = sys.stderr = open(DIR / "zr.log", "w", buffering=1, encoding="utf-8")
+        log = DIR / "zr.log"
+        mode = "a" if log.exists() and log.stat().st_size < 1 << 20 else "w"
+        sys.stdout = sys.stderr = open(log, mode, buffering=1, encoding="utf-8")
         import app
         app.main()
     elif cmd == "service":

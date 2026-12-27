@@ -178,7 +178,7 @@ main:has(#Music:not([hidden])){padding-bottom:0;overflow:hidden}
   <section id="Settings" hidden>
     <h2>Appearance</h2><button id="theme" class="sw" aria-label="Dark mode"><svg viewBox="0 0 96 48" width="96" height="48"><rect class="sky" width="96" height="48" rx="24"/><g class="night" fill="#fff"><circle cx="16" cy="12" r="1.5"/><circle cx="32" cy="30" r="1"/><circle cx="44" cy="10" r="1"/><circle cx="12" cy="34" r="1"/><circle cx="40" cy="39" r="1.5"/><circle cx="27" cy="17" r="1"/></g><g class="knob"><g class="day"><circle cx="27" cy="20" r="12" fill="#ffc933"/><path fill="#fff" d="M14 38a7 7 0 0 1 3-13 9 9 0 0 1 16 3 5 5 0 0 1-1 10z"/></g><g class="night"><circle cx="24" cy="24" r="17" fill="#f2f2f2"/><circle cx="18" cy="18" r="3" fill="#bbb"/><circle cx="30" cy="28" r="4" fill="#bbb"/></g></g></svg></button>
     <h2>Secure connection (HTTPS)</h2><p id="tlsInfo"></p><h2></h2><div class="row"><button id="getCa">Download certificate</button><button id="goTls" hidden>Open secure page</button></div>
-    <h2>About</h2><p>Zedepe Remote Plus v1.4.4<br>Publisher: ZEDEPE<br>Developer: Rumah Kardus Dev<br>VB-CABLE by VB-Audio (www.vb-cable.com) is donationware.</p>
+    <h2>About</h2><p>Zedepe Remote Plus v1.4.5<br>Publisher: ZEDEPE<br>Developer: Rumah Kardus Dev<br>VB-CABLE by VB-Audio (www.vb-cable.com) is donationware.</p>
     <h2>Account</h2><button id="out">Log out</button>
   </section>
 </main>
@@ -202,9 +202,10 @@ const show=id=>{$('#login').hidden=id!=='login';$('#app').hidden=id!=='app'};
 function connect(){
   const o=ws,s=ws=new WebSocket(location.origin.replace('http','ws')+'/ws');
   if(o)o.close();
-  s.onopen=()=>{show('app');if(!$('#DeckSettings').hidden)send({t:'apps'})};
+  s.onopen=()=>{beat=Date.now();show('app');if(!$('#DeckSettings').hidden)send({t:'apps'})};
   s.onmessage=e=>{
     const m=JSON.parse(e.data);
+    beat=Date.now();if(m.t==='pong')return;
     if(m.t==='vol'){showVol(m.vol,m.mute);setNum(m.num)}
     else if(m.t==='state'){deck=m.deck;showVol(m.vol,m.mute);showHost(m.pc,m.domain);tls(m);draw()}
     else if(m.t==='bri'){$('#briBox').hidden=m.bri===null;$('#bri').value=m.bri}
@@ -529,6 +530,13 @@ Object.entries({media_previous:'previous',media_play_pause:'play',media_next:'ne
   const b=document.querySelector(`#Control [data-k="${k}"]`),wrap=el('div',{className:'app'}),text=b.textContent;
   b.before(wrap);b.className='glass';b.replaceChildren(pic(name));wrap.append(b,el('span',{textContent:text}));
 });
+let beat=Date.now();
+setInterval(()=>{
+  if(document.hidden||$('#app').hidden||!ws||ws.readyState!==1)return;
+  if(Date.now()-beat>12000){say('Reconnecting…');beat=Date.now();connect()}
+  else ws.send('{"t":"ping"}');
+},4000);
+addEventListener('online',()=>{if($('#login').hidden)connect()});
 connect();
 </script>
 <script src="/storage.js"></script>
