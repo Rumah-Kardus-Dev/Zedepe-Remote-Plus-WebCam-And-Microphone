@@ -38,9 +38,9 @@ def pack(paths, target):
 
 PS = """[Console]::OutputEncoding=[Text.Encoding]::UTF8
 $s=New-Object -ComObject Shell.Application
-$a=@('Desktop','Downloads','Personal','My Pictures','My Music','My Video'|%{$s.Namespace("shell:$_").Self})
-$a+=@($s.Namespace('shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}').Items()|?{$_.IsFolder})
-$a|%{@{n=$_.Name;p=$_.Path}}|ConvertTo-Json"""
+$a=@($s.Namespace('shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}').Items()|?{$_.IsFolder}|%{@{n=$_.Name;p=$_.Path;g='Quick access'}})
+$a+=@('3D Objects','Desktop','Personal','Downloads','My Music','My Pictures','My Video'|%{$f=$s.Namespace("shell:$_");if($f){@{n=$f.Self.Name;p=$f.Self.Path;g='This PC'}}})
+$a|ConvertTo-Json"""
 
 
 def places():
@@ -49,8 +49,14 @@ def places():
         data = json.loads(raw.decode("utf-8-sig"))
     except Exception:
         return []
-    found = {x["p"]: x["n"] for x in (data if isinstance(data, list) else [data]) if os.path.isdir(x["p"] or "")}
-    return [{"n": n, "p": p, "d": True, "g": "Quick access"} for p, n in found.items()]
+    found = {}
+    for x in data if isinstance(data, list) else [data]:
+        if os.path.isdir(x["p"] or ""):
+            found.setdefault((x["g"], os.path.normcase(x["p"])), {"n": x["n"], "p": x["p"], "d": True, "g": x["g"]})
+    objects = os.path.join(os.path.expanduser("~"), "3D Objects")
+    if os.path.isdir(objects):
+        found.setdefault(("This PC", os.path.normcase(objects)), {"n": "3D Objects", "p": objects, "d": True, "g": "This PC"})
+    return sorted(found.values(), key=lambda item: item["g"] != "Quick access")
 
 
 home = {"items": None, "task": None}

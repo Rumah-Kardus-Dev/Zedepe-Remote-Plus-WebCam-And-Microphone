@@ -1,4 +1,16 @@
 (()=>{
+const TYPES=new Set('txt md log rtf doc docx odt srt pdf xls xlsx ods csv ppt pptx odp c h cpp hpp cs java kt js jsx ts tsx py php go rs rb swift dart lua html htm css scss xml json yml yaml sh bat cmd ps1 zip rar 7z tar gz iso ini cfg env msi apk dll sql db sqlite ttf otf woff'.split(' '));
+const SOUND=/^(mp3|flac|wav|m4a|aac|ogg|opus|wma|aif|aiff|ape|wv|mka)$/,PICTURE=/^(jpe?g|png|gif|webp|bmp|tiff?|ico|avif|heic|heif|svg|mp4|mkv|webm|avi|mov|wmv|flv|m4v|3gp|mpg|mpeg)$/;
+const SHELL=/^(exe|lnk|url)$/,blank=()=>pic('file','ico');
+function fileIcon(i){
+  const dot=i.n.lastIndexOf('.'),ext=dot<0?'':i.n.slice(dot+1).toLowerCase();
+  if(SOUND.test(ext)||PICTURE.test(ext)||SHELL.test(ext)){
+    const image=el('img',{className:'ico thumb',loading:'lazy',alt:'',src:'/thumb?'+new URLSearchParams({p:i.p,m:i.m})});
+    image.onerror=()=>{image.onerror=null;SOUND.test(ext)?image.src='/icons/no-cover.svg':image.replaceWith(blank())};
+    return image;
+  }
+  return TYPES.has(ext)?pic('file-'+ext,'ico'):blank();
+}
 const root=$('#Storage');
 let dir='',items=[],shown=[],picked=new Set(),clip=null;
 const TEXT=/\.(txt|py|html?|css|js|ts|jsx|tsx|json|md|csv|xml|ya?ml|ini|cfg|log|bat|cmd|ps1|sh|php|java|c|cpp|h|sql|iss|ahk|env)$/i;
@@ -32,7 +44,7 @@ async function upload(){
 }
 function create(kind,question){const name=prompt(question);if(name)op({op:kind,dest:dir,name})}
 function render(d,push){
-  const moved=d.path!==dir;dir=d.path;items=d.items;
+  const moved=d.path!==dir;dir=d.path;items=d.items;sessionStorage.sdir=dir;
   if(push&&history.state?.p!==dir)history[history.state?'pushState':'replaceState']({p:dir},'');
   picked.clear();find.value='';fab.classList.remove('open');draw();
   if(moved)list.scrollTop=0;
@@ -85,7 +97,7 @@ function open(i){
 }
 function draw(){
   const parts=dir.split('\\').filter(Boolean);
-  where.replaceChildren(btn('This PC',()=>load('')),...parts.map((name,n)=>btn(name,()=>load(n?parts.slice(0,n+1).join('\\'):name+'\\'))));
+  where.replaceChildren(btn('Root',()=>load('')),...parts.map((name,n)=>btn(name,()=>load(n?parts.slice(0,n+1).join('\\'):name+'\\'))));
   where.scrollLeft=where.scrollWidth;
   fab.hidden=!dir;sel.hidden=!picked.size;count.textContent=picked.size+' selected';
   paste.hidden=!(clip&&dir);paste.textContent=clip?`Paste (${clip.paths.length})`:'';
@@ -93,13 +105,17 @@ function draw(){
   shown=items.filter(i=>i.n.toLowerCase().includes(q)).sort((a,b)=>!dir?0:b.d-a.d||(k==='n'?a.n.localeCompare(b.n):b[k]-a[k]));
   list.replaceChildren(...shown.flatMap(i=>{
     const head=i.g&&i.g!==group?[el('h2',{textContent:group=i.g})]:[];
-    const row=el('button',{className:picked.has(i.p)?'item on':'item'},i.d?pic(/^[a-z]:\\$/i.test(i.p)?'disk':'folder','ico'):el('i',{className:'doc'}),el('span',{textContent:i.n}),el('small',{textContent:i.d?'':(i.s/1048576).toFixed(1)+' MB'}));
+    const row=el('button',{className:picked.has(i.p)?'item on':'item'},i.d?pic(/^[a-z]:\\$/i.test(i.p)?'disk':'folder','ico'):fileIcon(i),el('span',{textContent:i.n}),el('small',{textContent:i.d?'':(i.s/1048576).toFixed(1)+' MB'}));
     holdable(row,()=>{if(!picked.size)return open(i);picked.has(i.p)?picked.delete(i.p):picked.add(i.p);draw()},
       ()=>{if(!dir)return;picked.add(i.p);draw();menu()});
     return [...head,row];
   }));
 }
-[...$('nav').children].find(b=>b.textContent==='Storage').addEventListener('click',()=>load(dir));
+[...$('nav').children].find(b=>b.textContent==='Storage').addEventListener('click',()=>load(localStorage.keepDir==='1'?dir:''));
+$('#keepDir').checked=localStorage.keepDir==='1';
+$('#keepDir').onchange=e=>send({t:'settings',s:{keepDir:localStorage.keepDir=e.target.checked?'1':''}});
+const page=sessionStorage.page;
+if(page&&page!=='Music'&&document.getElementById(page)){go(page);if(page==='Storage')load(sessionStorage.sdir||'')}
 window.onpopstate=e=>{
   const top=document.querySelector('.editor,.veil');
   if(top)return top.remove();

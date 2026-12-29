@@ -11,12 +11,12 @@
 [Setup]
 AppId=Zedepe Remote
 AppName=Zedepe Remote Plus
-AppVersion=1.4.5
+AppVersion=1.4.6
 AppPublisher=ZEDEPE
 AppContact=Rumah Kardus Dev
 AppComments=Developed by Rumah Kardus Dev
 AppCopyright=Copyright (C) 2026 ZEDEPE
-VersionInfoVersion=1.4.5
+VersionInfoVersion=1.4.6
 VersionInfoCompany=ZEDEPE
 VersionInfoDescription=Zedepe Remote Setup - Rumah Kardus Dev
 SetupIconFile=icon.ico
@@ -28,7 +28,7 @@ PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesEnvironment=yes
 OutputDir=output
-OutputBaseFilename=zedepe_remote_plus_v1.4.5
+OutputBaseFilename=zedepe_remote_plus_v1.4.6
 
 [Tasks]
 Name: path; Description: "Add to PATH"

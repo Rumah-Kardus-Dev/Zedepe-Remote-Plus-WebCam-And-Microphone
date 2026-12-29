@@ -16,6 +16,7 @@ from zeroconf.asyncio import AsyncZeroconf
 
 import certs
 import music
+import thumbs
 import storage
 
 DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).parent
@@ -64,7 +65,7 @@ user32.ReleaseDC.argtypes = [W.HWND, W.HDC]
 def icon(app_id):
     f = ctypes.POINTER(Factory)()
     ctypes.oledll.shell32.SHCreateItemFromParsingName(
-        "shell:AppsFolder\\" + app_id, None, ctypes.byref(Factory._iid_), ctypes.byref(f))
+        app_id if os.path.isfile(app_id) else "shell:AppsFolder\\" + app_id, None, ctypes.byref(Factory._iid_), ctypes.byref(f))
     bmp = f.GetImage(W.SIZE(96, 96), 4)
     info, buf, dc = BMI(40, 96, -96, 1, 32), ctypes.create_string_buffer(96 * 96 * 4), user32.GetDC(None)
     gdi32.GetDIBits(dc, bmp, 0, 96, buf, ctypes.byref(info), 0)
@@ -334,9 +335,18 @@ async def favicon(r):
     return web.FileResponse(DIR / "favicon.png")
 
 
+def settings():
+    try:
+        return json.loads((DATA / "settings.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 async def handle(ws, m):
     t = m["t"]
-    if t == "ping":
+    if t == "settings":
+        (DATA / "settings.json").write_text(json.dumps({**settings(), **m["s"]}), "utf-8")
+    elif t == "ping":
         await ws.send_json({"t": "pong"})
     elif t == "vol":
         speaker().SetMasterVolumeLevelScalar(min(max(m["v"], 0), 100) / 100, None)
@@ -463,7 +473,7 @@ async def login(r):
         fails[r.remote] = (count, time.time() + LOCK if count >= ATTEMPTS else 0)
         return web.Response(status=401)
     fails.pop(r.remote, None)
-    res = web.Response()
+    res = web.json_response({"token": TOKEN} if (await r.json()).get("app") else {})
     res.set_cookie("s", TOKEN, max_age=DAYS * 86400, httponly=True, samesite="Strict")
     return res
 
@@ -490,7 +500,7 @@ async def socket_handler(r):
         raise web.HTTPUnauthorized()
     ws = web.WebSocketResponse(heartbeat=20)
     await ws.prepare(r)
-    await ws.send_json({**volume(), "t": "state", "deck": deck(), "domain": DOMAIN, "pc": os.environ.get("COMPUTERNAME", ""), "https": secure[0]})
+    await ws.send_json({**volume(), "t": "state", "deck": deck(), "settings": settings(), "domain": DOMAIN, "pc": os.environ.get("COMPUTERNAME", ""), "https": secure[0]})
     asyncio.create_task(send_brightness(ws))
     watcher = asyncio.create_task(watch(ws))
     async for msg in ws:
@@ -545,13 +555,23 @@ async def announce(app):
     task.cancel()
 
 
-app = web.Application()
+@web.middleware
+async def token_auth(request, handler):
+    if hmac.compare_digest(request.headers.get("Authorization", "").encode(), f"Bearer {TOKEN}".encode()):
+        headers = request.headers.copy()
+        headers["Cookie"], headers["Origin"] = f"s={TOKEN}", f"{request.scheme}://{request.host}"
+        request = request.clone(headers=headers)
+    return await handler(request)
+
+
+app = web.Application(middlewares=[token_auth])
 app.add_routes([web.get("/", index), web.post("/login", login), web.post("/logout", logout),
                 web.get("/icon", get_icon), web.get("/ws", socket_handler), web.get("/me", me), web.get("/cam", camera), web.post("/photo", photo), web.get("/record", record), web.get("/mic", microphone), web.get("/ca.crt", ca_cert), web.get("/favicon.png", favicon), web.get("/ping", ping), web.post("/sound", add_sound)])
 app.cleanup_ctx.append(announce)
 app.on_startup.append(preload)
 storage.setup(app, authed, DIR, ENV)
 music.setup(app, authed, DIR)
+thumbs.setup(app, authed, DIR, icon.__wrapped__)
 app.router.add_static("/icons", DIR / "icons")
 
 

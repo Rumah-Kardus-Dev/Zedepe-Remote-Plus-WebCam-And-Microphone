@@ -83,9 +83,13 @@ class Library:
         self.file, self.covers = base / "database" / "music.json", base / "cache" / "covers"
         self.lock = asyncio.Lock()
         try:
-            self.data = json.loads(self.file.read_text("utf-8"))
+            saved = json.loads(self.file.read_text("utf-8"))
         except (OSError, ValueError):
-            self.data = {"folders": [], "tracks": []}
+            saved = {}
+        self.data = {"folders": [], "tracks": [], "favorites": [], "playlists": {"": []}, "images": {}, "shuffle": False, "repeat": 0, **saved}
+
+    def save(self):
+        self.file.write_text(json.dumps(self.data), "utf-8")
 
     def scan(self):
         known = {t["id"]: t for t in self.data["tracks"]}
@@ -100,19 +104,23 @@ class Library:
                         stamp = os.stat(path).st_mtime_ns
                     except OSError:
                         continue
-                    key = hashlib.sha1(f"{path}|{stamp}".encode()).hexdigest()[:16]
-                    tracks.append(known.get(key) or self.read(key, path, folder, name))
+                    key = hashlib.sha1(f"2|{path}|{stamp}".encode()).hexdigest()[:16]
+                    old = known.get(key)
+                    if old and old["c"] and not (self.covers / f"{key}.jpg").is_file():
+                        old = None
+                    tracks.append(old or self.read(key, path, folder, name))
         self.data["tracks"] = sorted(tracks, key=lambda t: t["t"].lower())
-        self.file.write_text(json.dumps(self.data), "utf-8")
+        self.save()
 
     def read(self, key, path, folder, name):
-        track = {"id": key, "p": path, "f": folder, "t": os.path.splitext(name)[0], "a": "", "c": 0}
+        track = {"id": key, "p": path, "f": folder, "t": os.path.splitext(name)[0], "a": "", "al": "", "added": os.stat(path).st_ctime, "c": 0}
         art = None
         try:
             with av.open(path) as media:
                 sources = [media.metadata, *[s.metadata for s in media.streams.audio]]
                 tags = {k.lower(): v for source in sources for k, v in source.items()}
                 track["t"], track["a"] = tags.get("title") or track["t"], tags.get("artist", "")
+                track["al"] = tags.get("album", "")
                 art = next((bytes(next(media.demux(s))) for s in media.streams.video), None)
         except Exception:
             pass
@@ -125,7 +133,9 @@ class Library:
             try:
                 self.covers.mkdir(parents=True, exist_ok=True)
                 picture = Image.open(io.BytesIO(art)).convert("RGB")
-                ImageOps.fit(picture, (384, 384)).save(self.covers / f"{key}.jpg", quality=85)
+                draft = self.covers / f"{key}.{threading.get_ident()}.tmp"
+                ImageOps.fit(picture, (384, 384)).save(draft, "JPEG", quality=85)
+                os.replace(draft, self.covers / f"{key}.jpg")
                 track["c"] = 1
             except Exception:
                 pass
@@ -139,6 +149,7 @@ def inside(path, root):
 
 def setup(app, authed, base):
     library, player = Library(base), Player()
+    player.shuffle, player.repeat = library.data["shuffle"], library.data["repeat"]
     player.start()
 
     def check(r, post=False):
@@ -151,7 +162,7 @@ def setup(app, authed, base):
 
     def state():
         t = player.current() or {}
-        return {"id": t.get("id"), "t": t.get("t"), "a": t.get("a"), "c": t.get("c"), "playing": player.playing,
+        return {"id": t.get("id"), "t": t.get("t"), "a": t.get("a"), "c": t.get("c"), "p": t.get("p"), "fav": t.get("p") in library.data["favorites"], "playing": player.playing,
                 "pos": player.pos, "len": player.length, "shuffle": player.shuffle, "repeat": player.repeat}
 
     async def listing(r):
@@ -166,8 +177,38 @@ def setup(app, authed, base):
 
     async def cover(r):
         check(r)
-        return web.FileResponse(library.covers / (os.path.basename(r.query["k"]) + ".jpg"),
-                                headers={"Cache-Control": "max-age=31536000"})
+        key = os.path.basename(r.query["k"])
+        target = library.covers / f"{key}.jpg"
+        if not target.is_file():
+            track = next((t for t in library.data["tracks"] if t["id"] == key), None)
+            if track:
+                await asyncio.to_thread(library.read, key, track["p"], track["f"], os.path.basename(track["p"]))
+        if not target.is_file():
+            raise web.HTTPNotFound(headers={"Cache-Control": "no-store"})
+        return web.FileResponse(target, headers={"Cache-Control": "max-age=31536000"})
+
+    def picture(name):
+        return base / "database" / "playlist-covers" / (hashlib.sha1(name.encode()).hexdigest() + ".jpg")
+
+    async def image(r):
+        check(r, r.method == "POST")
+        name = r.query["n"]
+        if r.method == "GET":
+            return web.FileResponse(picture(name), headers={"Cache-Control": "max-age=31536000"})
+        data = bytearray()
+        async for chunk in r.content.iter_chunked(1 << 20):
+            data += chunk
+            if len(data) > 20 << 20:
+                raise web.HTTPRequestEntityTooLarge(max_size=20 << 20, actual_size=len(data))
+        try:
+            photo = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+        except Exception:
+            raise web.HTTPBadRequest()
+        picture(name).parent.mkdir(parents=True, exist_ok=True)
+        ImageOps.fit(photo, (512, 512)).save(picture(name), quality=88)
+        library.data["images"][name] = int(time.time())
+        library.save()
+        return web.json_response({})
 
     async def control(r):
         check(r, True)
@@ -205,6 +246,39 @@ def setup(app, authed, base):
                 player.at = player.arrange(player.order[player.at])
         elif op == "repeat":
             player.repeat = (player.repeat + 1) % 3
+        elif op == "fav":
+            liked = library.data["favorites"]
+            liked.remove(m["p"]) if m["p"] in liked else liked.append(m["p"])
+        elif op == "add_to":
+            lists = library.data["playlists"]
+            names = [str(n)[:60] for n in m["names"]]
+            for name in names:
+                if m["p"] not in lists.setdefault(name, []):
+                    lists[name].append(m["p"])
+            if m.get("from") == "" and all(names) and m["p"] in lists[""]:
+                lists[""].remove(m["p"])
+        elif op == "reorder":
+            songs = library.data["playlists"].get(m["name"], [])
+            songs.sort(key=lambda p: m["paths"].index(p) if p in m["paths"] else len(songs))
+        elif op == "rename" and m["name"] and m["to"].strip():
+            lists, to = library.data["playlists"], m["to"].strip()[:60]
+            if m["name"] in lists and to not in lists:
+                lists[to] = lists.pop(m["name"])
+                if m["name"] in library.data["images"]:
+                    os.replace(picture(m["name"]), picture(to))
+                    library.data["images"][to] = library.data["images"].pop(m["name"])
+        elif op == "clear_image":
+            library.data["images"].pop(m["name"], None)
+        elif op == "remove_from":
+            songs = library.data["playlists"].get(m["name"]) if m["name"] is not None else None
+            if songs and m["p"] in songs:
+                songs.remove(m["p"])
+        elif op == "delete_list" and m["name"]:
+            library.data["playlists"].pop(m["name"], None)
+            library.data["images"].pop(m["name"], None)
+        library.data["shuffle"], library.data["repeat"] = player.shuffle, player.repeat
+        if op in ("reorder", "rename", "clear_image", "fav", "add_to", "remove_from", "delete_list", "shuffle", "repeat"):
+            library.save()
         return web.json_response(state())
 
     async def script(r):
@@ -214,4 +288,6 @@ def setup(app, authed, base):
     app.router.add_get("/music/state", status)
     app.router.add_get("/music/cover", cover)
     app.router.add_post("/music", control)
+    app.router.add_get("/music/image", image)
+    app.router.add_post("/music/image", image)
     app.router.add_get("/music.js", script)
