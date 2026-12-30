@@ -12,7 +12,10 @@ const base=p=>p.split('\\').filter(Boolean).pop();
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const lines=(title,note)=>el('span',{},el('b',{textContent:title}),el('small',{textContent:note}));
 const row=(picture,title,note,tap)=>el('button',{className:'item',onclick:tap},picture,lines(title,note));
-const find=el('input',{placeholder:'Search songs',oninput:()=>{query=find.value.toLowerCase();draw()}});
+const find=el('input',{placeholder:'Search songs',hidden:true,oninput:()=>{query=find.value.toLowerCase();draw()}});
+let searching=false;
+const searchButton=el('button',{className:'bare',ariaLabel:'Search',hidden:true,onclick:()=>{searching=!searching;if(!searching)find.value=query='';draw();if(searching)find.focus()}},pic('search'));
+searchButton.dataset.page='Music';$('#headTools').append(searchButton);
 const head=el('div',{className:'row'}),list=el('div',{className:'scroll'}),mini=el('div',{className:'mini-player',hidden:true});
 root.append(head,find,list,mini);
 
@@ -20,7 +23,7 @@ const CATS=[['fav','Favorites','favorites'],['playlists','Playlists','playlist']
 const SORTS={az:['Title A-Z',(a,b)=>a.t.localeCompare(b.t)],za:['Title Z-A',(a,b)=>b.t.localeCompare(a.t)],new:['Newest added',(a,b)=>b.added-a.added],old:['Oldest added',(a,b)=>a.added-b.added],artist:['Artist',(a,b)=>a.a.localeCompare(b.a)],album:['Album',(a,b)=>(a.al||'').localeCompare(b.al||'')]};
 function open(next){
   if(!history.state)history.replaceState({m:path},'');
-  path=next;sessionStorage.mpath=next||'';history.pushState({m:next},'');list.scrollTop=0;find.value=query='';draw();
+  path=next;sessionStorage.mpath=next||'';history.pushState({m:next},'');list.scrollTop=0;find.value=query='';searching=false;draw();
 }
 function sheet(...nodes){
   const born=Date.now(),panel=el('div',{className:'sheet folders'},...nodes);
@@ -36,27 +39,31 @@ function collage(name,className='art'){
   return el('div',{className:'collage n'+songs.length+' '+className},...songs.map(t=>el('img',{src:t.c?'/music/cover?v=2&k='+t.id:'/icons/no-cover-full.svg',alt:''})));
 }
 function playlistSheet(t,from){
-  const picked=new Set();
-  const choices=Object.keys(lib.playlists).filter(n=>n&&n!==from).sort().map(n=>{
-    const b=el('button',{className:'item choice',onclick:()=>{picked.has(n)?picked.delete(n):picked.add(n);b.classList.toggle('on')}},collage(n),el('span',{textContent:n}));
-    return b;
-  });
-  const add=names=>{history.back();say('Added to '+names.map(n=>n||'Playlists').join(', '));mutate({op:'add_to',p:t.p,names,from})};
-  const input=el('input',{placeholder:'New playlist name'});
-  sheet(btn('Add to Playlists',()=>add(picked.size?[...picked]:['']),'primary'),...choices,input,
-    btn('New playlist and add',()=>input.value.trim()&&add([input.value.trim()])),
-    ...(from===undefined?[]:[btn('Remove from this list',()=>{history.back();mutate({op:'remove_from',p:t.p,name:from})})]));
+  const put=body=>{history.back();mutate({op:'add_to',p:t.p,...body}).then(()=>say('Added'))};
+  sheet(btn('New Playlist',()=>put({create:t.t}),'primary'),
+    ...Object.keys(lib.playlists).filter(n=>n!==from).sort().map(n=>el('button',{className:'item choice',onclick:()=>put({name:n})},collage(n),el('span',{textContent:n}))),
+    ...(from===undefined?[]:[btn('Remove from this playlist',()=>{history.back();mutate({op:'remove_from',p:t.p,name:from})})]));
 }
 function playlistMenu(name){
+  const close=()=>new Promise(done=>{addEventListener('popstate',done,{once:true});history.back()});
+  const show=view=>{path=view;sessionStorage.mpath=view;history.replaceState({m:view},'');draw()};
   const file=el('input',{type:'file',accept:'image/*',hidden:true,onchange:async()=>{
-    history.back();say('Uploading…');
+    await close();say('Uploading…');
     const r=await fetch('/music/image?'+new URLSearchParams({n:name}),{method:'POST',body:file.files[0]});
     say(r.ok?'Image updated':'Cannot use this image');load();
   }});
-  sheet(btn('Rename',async()=>{history.back();const to=prompt('New name',name)?.trim();if(to&&!lib.playlists[to]){await mutate({op:'rename',name,to});open('pl:'+to)}}),
+  sheet(btn('Rename',async()=>{
+      await close();const to=prompt('New name',name)?.trim(),inside=path==='pl:'+name;
+      if(!to||to===name)return;
+      const r=await post({op:'rename',name,to});await load();if(inside)show('pl:'+(r.renamed||name));
+    }),
     btn('Change image',()=>file.click()),file,
-    ...(lib.images?.[name]?[btn('Use song covers',()=>{history.back();mutate({op:'clear_image',name})})]:[]),
-    btn('Delete playlist',()=>{history.back();if(confirm('Delete playlist '+name+'?')){open('playlists');mutate({op:'delete_list',name})}}));
+    ...(lib.images?.[name]?[btn('Use song covers',async()=>{await close();mutate({op:'clear_image',name})})]:[]),
+    btn('Delete playlist',async()=>{
+      await close();if(!confirm('Delete playlist '+name+'?'))return;
+      if(path==='pl:'+name)show('playlists');
+      await mutate({op:'delete_list',name});
+    }));
 }
 function draggable(node,tap,hold,drop){
   let timer,y0,s0,lifted,moved,from,to,rows,step;
@@ -108,7 +115,7 @@ function draw(){
   if(!lib||!lib.favorites)return;
   const roots=lib.folders,single=roots.length===1;
   let view=path||'';if(view==='folders'&&single)view='dir:'+roots[0];
-  find.hidden=!roots.length;head.hidden=!view;
+  find.hidden=!searching||!roots.length;head.hidden=!view;
   if(!roots.length){head.hidden=true;return list.replaceChildren(btn('Add Folder',addFolder,'primary center'))}
   const [kind,...rest]=view.split(':'),name=rest.join(':');
   let title='',back='',entries=[],songs=null,from,extra=[];
@@ -117,8 +124,8 @@ function draw(){
     songs=lib.tracks;
   }else if(kind==='fav'){title='Favorites';songs=inList(null)}
   else if(kind==='playlists'){
-    title='Playlists';from='';songs=inList('');
-    entries=Object.keys(lib.playlists).filter(Boolean).sort().map(n=>row(collage(n),n,lib.playlists[n].length+' songs',()=>open('pl:'+n)));
+    title='Playlists';extra=Object.keys(lib.playlists).length?[]:[el('p',{textContent:'Press and hold a song to create a playlist.'})];
+    entries=Object.keys(lib.playlists).sort().map(n=>{const node=row(collage(n),n,lib.playlists[n].length+' songs');holdable(node,()=>open('pl:'+n),()=>playlistMenu(n));return node});
   }else if(kind==='pl'){back='playlists';from=name;songs=inList(name)}else if(kind==='albums'){title='Albums';entries=group('al','al:','Unknown album',items=>art(items.find(t=>t.c)||items[0]))}
   else if(kind==='artists'){title='Artists';entries=group('a','ar:','Unknown artist',()=>pic('artist','art'))}
   else if(kind==='al'){title=name;back='albums';songs=lib.tracks.filter(t=>(t.al||'Unknown album')===name)}

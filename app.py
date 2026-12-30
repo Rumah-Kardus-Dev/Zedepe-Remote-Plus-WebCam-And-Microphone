@@ -153,7 +153,7 @@ def speaker():
 
 def volume():
     v = speaker()
-    return {"t": "vol", "vol": round(v.GetMasterVolumeLevelScalar() * 100), "mute": bool(v.GetMute()), "num": bool(user32.GetKeyState(0x90) & 1)}
+    return {"t": "vol", "vol": round(v.GetMasterVolumeLevelScalar() * 100), "mute": bool(v.GetMute()), "num": bool(user32.GetKeyState(0x90) & 1), "caps": bool(user32.GetKeyState(0x14) & 1)}
 
 
 async def watch(ws):

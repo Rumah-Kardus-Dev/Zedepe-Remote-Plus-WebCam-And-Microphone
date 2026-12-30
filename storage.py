@@ -1,3 +1,4 @@
+import ctypes, uuid
 import asyncio, json, subprocess, os, shutil, tempfile, zipfile, mimetypes
 from urllib.parse import quote
 from aiohttp import web
@@ -41,6 +42,16 @@ $s=New-Object -ComObject Shell.Application
 $a=@($s.Namespace('shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}').Items()|?{$_.IsFolder}|%{@{n=$_.Name;p=$_.Path;g='Quick access'}})
 $a+=@('3D Objects','Desktop','Personal','Downloads','My Music','My Pictures','My Video'|%{$f=$s.Namespace("shell:$_");if($f){@{n=$f.Self.Name;p=$f.Self.Path;g='This PC'}}})
 $a|ConvertTo-Json"""
+
+
+def downloads():
+    try:
+        folder = (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID("374DE290-123F-4565-9164-39C4925E467B").bytes_le)
+        found = ctypes.c_wchar_p()
+        ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(folder), 0, None, ctypes.byref(found))
+        return found.value
+    except Exception:
+        return os.path.join(os.path.expanduser("~"), "Downloads")
 
 
 def places():
@@ -118,7 +129,7 @@ def setup(app, authed, app_dir, env):
         except OSError as e:
             return web.Response(status=400, text=str(e))
         parent = os.path.dirname(p)
-        return web.json_response({"path": p, "up": "" if parent == p else parent, "items": items})
+        return web.json_response({"path": p, "up": "" if parent == p else parent, "items": items, "grouped": os.path.normcase(os.path.normpath(p)) == os.path.normcase(downloads())})
 
     def act(m):
         op, paths, dest = m["op"], m.get("paths", []), m.get("dest", "")

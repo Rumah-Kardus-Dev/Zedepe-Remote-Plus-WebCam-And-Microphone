@@ -148,6 +148,8 @@ main.fade:has(#Input:not([hidden])){-webkit-mask-image:none;mask-image:none}
 .hero{display:flex;flex-direction:column;gap:10px;margin-bottom:22px}.hero .huge{align-self:center}.hero p{opacity:.6}.hero-bar{display:flex;gap:26px;align-items:center}
 .drag{touch-action:pan-y;transition:transform .2s cubic-bezier(.2,.8,.2,1)}#Music .drag.lift{position:relative;z-index:3;transition:none;box-shadow:0 18px 44px #0007}
 .folders .choice{justify-content:flex-start;text-align:left}.folders .choice.on{background:var(--fg);color:var(--bg)}
+#headTools{margin-left:auto;display:flex;gap:18px;align-items:center}#headTools img{width:28px;height:28px}#gear{margin-left:0}
+.tools.sortbar{justify-content:flex-end;margin:0 6px 8px}.sortbar img{width:28px;height:28px}
 </style>
 </head>
 <body>
@@ -157,7 +159,7 @@ main.fade:has(#Input:not([hidden])){-webkit-mask-image:none;mask-image:none}
   <button id="enter" class="primary">Sign in</button>
 </div></div>
 <div id="app" hidden>
-<header><button id="menu" aria-label="Open menu">☰</button><h1 id="title">Deck</h1><button id="gear" aria-label="Deck settings">+</button></header>
+<header><button id="menu" aria-label="Open menu">☰</button><h1 id="title">Deck</h1><span id="headTools"></span><button id="gear" aria-label="Deck settings">+</button></header>
 <nav hidden><div class="foot"><button id="cfg" aria-label="Settings"><img src="/icons/setting.svg" alt=""></button><span id="domain"></span><button id="full" aria-label="Full screen">⛶</button></div></nav><div id="scrim"></div>
 <main>
   <section id="Deck"><div class="grid" id="tiles"></div></section>
@@ -170,7 +172,7 @@ main.fade:has(#Input:not([hidden])){-webkit-mask-image:none;mask-image:none}
   <section id="Input" hidden>
     <div id="pad">Swipe to move, tap to click</div>
     <div class="grid" data-keys="lclick:Left click,mclick:Middle,rclick:Right click,drag:Hold / drag"></div>
-    <h2>Keyboard</h2><div class="kx kbar"><i></i><button data-press="backspace">⌫</button></div>
+    <h2>Keyboard</h2><div class="kx kbar"><button data-press="caps_lock">Caps Lock</button><button data-press="backspace">⌫</button></div>
     <div class="typebar"><div><textarea id="text" rows="1" aria-label="Type to PC" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><span>Tap here, then type</span></div><button id="ok" class="primary">Enter ⏎</button></div>
     <div class="kx kbar"><button data-press="space">Space</button><div class="arrows"><i></i><button data-press="up">▲</button><i></i><button data-press="left">◀</button><button data-press="down">▼</button><button data-press="right">▶</button></div></div>
     <h2>Modifiers</h2><div class="grid" data-keys="ctrl:Ctrl,alt:Alt,shift:Shift,cmd:⊞ Win,menu:Menu"></div>
@@ -220,7 +222,7 @@ function connect(){
   s.onmessage=e=>{
     const m=JSON.parse(e.data);
     beat=Date.now();if(m.t==='pong')return;
-    if(m.t==='vol'){showVol(m.vol,m.mute);setNum(m.num)}
+    if(m.t==='vol'){showVol(m.vol,m.mute);setNum(m.num);document.querySelector('[data-press=caps_lock]').classList.toggle('on',!!m.caps)}
     else if(m.t==='state'){deck=m.deck;showVol(m.vol,m.mute);showHost(m.pc,m.domain);applySettings(m.settings||{});tls(m);draw()}
     else if(m.t==='bri'){$('#briBox').hidden=m.bri===null;$('#bri').value=m.bri}
     else if(m.t==='deck'){deck=m.deck;draw();list()}
@@ -271,7 +273,7 @@ $('#find').oninput=list;
 const label=n=>({Input:'Keyboard & mouse',DeckSettings:'Deck settings',Music:'Music Player'})[n]||n;
 function go(n){
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==n);
-  sessionStorage.page=n;$('#title').textContent=label(n);$('nav').hidden=true;
+  sessionStorage.page=n;document.querySelectorAll('[data-page]').forEach(b=>b.hidden=b.dataset.page!==n);$('#title').textContent=label(n);$('nav').hidden=true;
   $('#gear').hidden=n!=='Deck'&&n!=='DeckSettings'&&n!=='Music';$('#gear').textContent=n==='DeckSettings'?'✕':'+';
   if(n==='DeckSettings')send({t:'apps'});
   if(n==='Camera'&&!isSecureContext)$('#camInfo').textContent='The camera needs HTTPS. Tap Start camera to open the secure page.';
@@ -555,6 +557,7 @@ function applySettings(s){
   if(s.theme){theme(s.theme);localStorage.theme=s.theme}
   if('keepDir' in s){localStorage.keepDir=s.keepDir;$('#keepDir').checked=s.keepDir==='1'}
   if(s.sort)localStorage.sort=s.sort;
+  if(s.sorts)localStorage.sorts=JSON.stringify(s.sorts);
 }
 document.addEventListener('scroll',e=>e.target.classList?.toggle('fade',e.target.scrollTop>4),true);
 connect();

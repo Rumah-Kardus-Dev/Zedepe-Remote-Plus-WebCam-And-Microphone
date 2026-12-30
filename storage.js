@@ -18,8 +18,25 @@ const MEDIA=/\.(jpe?g|png|gif|webp|mp4|webm|mp3|wav|ogg)$/i;
 const btn=(text,onclick,className='')=>el('button',{textContent:text,onclick,className});
 const url=(path,q)=>path+'?'+new URLSearchParams(q);
 const where=el('div',{className:'crumbs'});
-const find=el('input',{placeholder:'Search this folder',oninput:()=>draw()});
-const sort=el('select',{onchange:()=>draw(),style:'margin:12px 0'},...[['n','Name'],['m','Newest'],['s','Largest']].map(([value,textContent])=>el('option',{value,textContent})));
+const find=el('input',{placeholder:'Search this folder',hidden:true,oninput:()=>draw()});
+const headButton=(name,label,onclick)=>{const b=el('button',{className:'bare',ariaLabel:label,hidden:true,onclick},pic(name));b.dataset.page='Storage';$('#headTools').append(b)};
+headButton('search','Search',()=>{find.hidden=!find.hidden;if(find.hidden){find.value='';draw()}else find.focus()});
+const SORT={new:['Newest',(a,b)=>b.m-a.m],old:['Oldest',(a,b)=>a.m-b.m],name:['Name',(a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true})],size:['Largest',(a,b)=>b.s-a.s]};
+const BUCKETS=['Today','Yesterday','Earlier this week','Last week','Earlier this month','Last month','Earlier this year','A long time ago'];
+let grouped=false;
+function bucket(seconds){
+  const day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),now=new Date(),today=day(now),date=day(new Date(seconds*1000));
+  const back=n=>new Date(today.getFullYear(),today.getMonth(),today.getDate()-n);
+  const months=(today.getFullYear()-date.getFullYear())*12+today.getMonth()-date.getMonth();
+  if(date>=today)return 0;if(date>=back(1))return 1;if(date>=back(today.getDay()))return 2;if(date>=back(today.getDay()+7))return 3;
+  if(months===0)return 4;if(months===1)return 5;return date.getFullYear()===today.getFullYear()?6:7;
+}
+const sorts=()=>JSON.parse(localStorage.sorts||'{}'),sortKey=()=>sorts()[dir]||'new';
+function sorter(){
+  const choose=([key,[text]])=>btn(text,()=>{history.back();const map={...sorts(),[dir]:key};localStorage.sorts=JSON.stringify(map);send({t:'settings',s:{sorts:map}});draw()},key===sortKey()?'on':'');
+  const veil=el('div',{className:'veil',onclick:e=>{if(e.target===veil)history.back()}},el('div',{className:'sheet folders'},...Object.entries(SORT).map(choose)));
+  overlay(veil);
+}
 const count=el('span'),sel=el('div',{className:'row'},count,btn('⋮',()=>menu()),btn('✕',()=>{picked.clear();draw()}));
 const list=el('div',{id:'list'});
 let seq=0;
@@ -29,7 +46,7 @@ const fab=el('div',{className:'fab'}),toggle=()=>fab.classList.toggle('open');
 const sub=(text,run)=>btn(text,()=>{toggle();run()},'sub');
 fab.append(sub('Upload',()=>file.click()),sub('New folder',()=>create('mkdir','Folder name')),sub('New file',()=>create('mkfile','File name, e.g. notes.txt')),
   el('button',{id:'plus',ariaLabel:'Add',onclick:toggle},el('span',{textContent:'+'})));
-root.append(where,find,sort,sel,list,file,fab,paste);
+root.append(where,find,sel,list,file,fab,paste);
 
 async function upload(){
   const target=dir;
@@ -44,9 +61,9 @@ async function upload(){
 }
 function create(kind,question){const name=prompt(question);if(name)op({op:kind,dest:dir,name})}
 function render(d,push){
-  const moved=d.path!==dir;dir=d.path;items=d.items;sessionStorage.sdir=dir;
+  const moved=d.path!==dir;dir=d.path;items=d.items;grouped=!!d.grouped;sessionStorage.sdir=dir;
   if(push&&history.state?.p!==dir)history[history.state?'pushState':'replaceState']({p:dir},'');
-  picked.clear();find.value='';fab.classList.remove('open');draw();
+  picked.clear();find.value='';find.hidden=true;fab.classList.remove('open');draw();
   if(moved)list.scrollTop=0;
 }
 async function load(p,push=true){
@@ -101,10 +118,13 @@ function draw(){
   where.scrollLeft=where.scrollWidth;
   fab.hidden=!dir;sel.hidden=!picked.size;count.textContent=picked.size+' selected';
   paste.hidden=!(clip&&dir);paste.textContent=clip?`Paste (${clip.paths.length})`:'';
-  const k=sort.value,q=find.value.toLowerCase();let group;
-  shown=items.filter(i=>i.n.toLowerCase().includes(q)).sort((a,b)=>!dir?0:b.d-a.d||(k==='n'?a.n.localeCompare(b.n):b[k]-a[k]));
-  list.replaceChildren(...shown.flatMap(i=>{
-    const head=i.g&&i.g!==group?[el('h2',{textContent:group=i.g})]:[];
+  const k=sortKey(),q=find.value.toLowerCase(),when=i=>grouped?bucket(i.m):0;let group;
+  shown=items.filter(i=>i.n.toLowerCase().includes(q)).sort((a,b)=>!dir?0:when(a)-when(b)||b.d-a.d||SORT[k][1](a,b));
+  const counts={};if(grouped)shown.forEach(i=>counts[when(i)]=(counts[when(i)]||0)+1);
+  const tools=dir?[el('div',{className:'tools sortbar'},el('button',{className:'bare',ariaLabel:'Sort',onclick:sorter},pic('sort')))]:[];
+  list.replaceChildren(...tools,...shown.flatMap(i=>{
+    const label=grouped?`${BUCKETS[when(i)]} (${counts[when(i)]})`:i.g;
+    const head=label&&label!==group?[el('h2',{textContent:group=label})]:[];
     const row=el('button',{className:picked.has(i.p)?'item on':'item'},i.d?pic(/^[a-z]:\\$/i.test(i.p)?'disk':'folder','ico'):fileIcon(i),el('span',{textContent:i.n}),el('small',{textContent:i.d?'':(i.s/1048576).toFixed(1)+' MB'}));
     holdable(row,()=>{if(!picked.size)return open(i);picked.has(i.p)?picked.delete(i.p):picked.add(i.p);draw()},
       ()=>{if(!dir)return;picked.add(i.p);draw();menu()});
